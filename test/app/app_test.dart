@@ -1,13 +1,46 @@
+import 'dart:async';
+
 import 'package:enirem/app/app.dart';
 import 'package:enirem/app/theme.dart';
+import 'package:enirem/modules/auth/auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class _SignedInAuthRepository implements AuthRepository {
+  _SignedInAuthRepository();
+
+  static const AuthUser _owner = AuthUser(
+    uid: 'owner-1',
+    email: 'enirem.reema@gmail.com',
+    displayName: 'Reema',
+  );
+
+  final StreamController<AuthUser?> _controller =
+      StreamController<AuthUser?>.broadcast();
+
+  @override
+  AuthUser? get currentUser => _owner;
+
+  @override
+  Stream<AuthUser?> get authStateChanges => _controller.stream;
+
+  @override
+  Future<AuthResult> signIn() async => const AuthSignedIn(_owner);
+
+  @override
+  Future<void> signOut() async => _controller.add(null);
+
+  Future<void> dispose() => _controller.close();
+}
 
 void main() {
   testWidgets('BoutiqueApp renders EniRem preview and navigation tabs', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const BoutiqueApp());
+    final _SignedInAuthRepository repo = _SignedInAuthRepository();
+    addTearDown(repo.dispose);
+
+    await tester.pumpWidget(BoutiqueApp(authRepository: repo));
 
     expect(find.text('EniRem Design Kit'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
@@ -20,7 +53,10 @@ void main() {
     await tester.tap(find.text('Customers'));
     await tester.pumpAndSettle();
     expect(find.byType(FloatingActionButton), findsNothing);
-    expect(find.text('Customer directory and profiles arrive in T06.'), findsOneWidget);
+    expect(
+      find.text('Customer directory and profiles arrive in T06.'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
@@ -34,10 +70,13 @@ void main() {
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
 
+    final _SignedInAuthRepository repo = _SignedInAuthRepository();
+    addTearDown(repo.dispose);
+
     await tester.pumpWidget(
-      const MediaQuery(
-        data: MediaQueryData(textScaler: TextScaler.linear(2.0)),
-        child: BoutiqueApp(),
+      MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
+        child: BoutiqueApp(authRepository: repo),
       ),
     );
     await tester.pumpAndSettle();
@@ -53,7 +92,10 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const BoutiqueApp());
+    final _SignedInAuthRepository repo = _SignedInAuthRepository();
+    addTearDown(repo.dispose);
+
+    await tester.pumpWidget(BoutiqueApp(authRepository: repo));
     await tester.pumpAndSettle();
 
     final RenderBox listBox = tester.renderObject<RenderBox>(
