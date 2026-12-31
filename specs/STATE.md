@@ -3,10 +3,10 @@
 Ledger for every agent or developer. Keep it short and true.
 
 ## Now
-- **Stage:** not started; specs and tickets written, no code yet
-- **Next ticket:** T01
+- **Stage:** T01 complete (project scaffolded, lint/tests/Android build green)
+- **Next ticket:** T02 (UI) or T03 (Backend — requires Firebase project link)
 - **In progress:** none
-- **Blockers:** none
+- **Blockers:** Firebase Console project & `firebase`/`flutterfire` CLI not yet installed on this machine (needed for T03)
 
 ## Start of session
 1. Read this file.
@@ -26,7 +26,7 @@ Ledger for every agent or developer. Keep it short and true.
 - Specs say what to build. Ask the owner before changing scope.
 
 ## Tickets
-- [ ] T01 Scaffold project
+- [x] T01 Scaffold project
 - [ ] T02 Theme and shared components
 - [ ] T03 Sign-in
 - [ ] T04 Login screen
@@ -49,25 +49,28 @@ Ledger for every agent or developer. Keep it short and true.
 - [ ] T21 Release
 
 ## Open questions (owner to confirm)
-| # | Question | Current assumption | Needed by |
+| # | Question | Decision | Status |
 |---|---|---|---|
-| Q1 | Do only full suits count toward the limit of 4? | Yes | T15 |
-| Q2 | Flutter + Firebase, including any cost? | Yes | T01 |
-| Q3 | Same field edited offline on two phones? | Last sync wins | T03 |
-| Q4 | Fields for blouse, lehenga and others? | Owner adds in Settings | T07 |
-| Q5 | Amber theme and Inter font? | Yes | T02 |
+| Q1 | Do only full suits count toward the limit of 4? | Yes | Confirmed (2027-01-01) |
+| Q2 | Flutter + Firebase, including any cost? | Stay free (Spark) for now, upgrade later. Auth + Firestore fit Spark; Firebase Storage requires Blaze (no card = local storage + queue until upgraded) | Confirmed with note (2027-01-01) |
+| Q3 | Same field edited offline on two phones? | Last sync wins | Confirmed (2027-01-01) |
+| Q4 | Fields for blouse, lehenga and others? | Owner adds in Settings | Confirmed (2027-01-01) |
+| Q5 | Amber theme and Inter font? | Yes | Confirmed (2027-01-01) |
 
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2027-01-01 | Owner confirmed Q1–Q5. Stay on free plan (Spark) with no billing account for now; Firebase Storage deferred until Blaze upgrade (`photos` module uses local storage + upload queue adapter). |
 | 2026-12-31 | UI follows 05-ui-design; readability first. Tickets split backend and UI |
 | 2026-12-31 | Version 1 scope and rules agreed; see 00 to 02 |
 
 ## Known issues
-None.
+- Cross-phone photo sync (acceptance criterion #9) requires either upgrading Firebase to Blaze (free tier applies in US regions) or choosing a free alternative object store before T09/T21 cloud upload verification.
 
 ## Session log
 | Date | Tasks | What changed, what's left, gotchas |
 |---|---|---|
+| 2027-01-01 | T01 Scaffold | Scaffolded `lib/app`, 7 `lib/modules/*` barrel files, `lib/ui/shared`, mirrored `test/*`. Added strict `analysis_options.yaml`, `scripts/check.ps1`, `scripts/check.sh`, `.github/workflows/ci.yml`, `firebase.json`, `firestore.indexes.json`, deny-all `firestore.rules`. Updated Android label to `Boutique Manager`. Verified `scripts/check.ps1` (analyze 0 issues, 1/1 test), `flutter build apk --debug`, and install on `emulator-5554`. Pending: link real Firebase project & install Firebase/FlutterFire CLI before T03. |
+| 2027-01-01 | Decisions Q1–Q5 | Recorded owner answers in STATE.md and updated 00, 01, 02, 05, T01. Checked Firebase Spark vs Blaze pricing for Storage and Firestore. Ready to start T01. |
 | 2026-12-31 | Tickets and design | Added 05, 06, tickets T01 to T21. No code yet. |
 | 2026-12-31 | Planning | Specs, plan and ledger created. No code yet. |

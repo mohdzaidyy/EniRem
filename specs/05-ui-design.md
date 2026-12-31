@@ -23,7 +23,7 @@ dark pill from 03; spacious login from 04.
 | danger | #B3261E | overdue, errors |
 
 ## Typography
-One family, bundled in the app: **[ASSUMED]** Inter. Follow the phone's text size setting.
+One family, bundled in the app: Inter. Follow the phone's text size setting.
 - Screen title 26 bold; section title 20 semibold; body and inputs 17; secondary 15.
 - Measurement values and money: 22 semibold, tabular figures.
 - Nothing below 14. No thin weights, wide letter spacing or all-caps sentences.

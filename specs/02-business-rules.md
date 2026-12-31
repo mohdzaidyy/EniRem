@@ -19,7 +19,7 @@
 - If existing + new suits > dailySuitLimit, warn. Saving is allowed.
 - Holiday or Reserved date: show the note and warn. Saving is allowed.
 - A past date is rejected for new items.
-- **[ASSUMED]** Only full suits count toward the limit; blouses, single pieces and alterations are listed but not counted.
+- Only full suits count toward the limit; blouses, single pieces and alterations are listed but not counted.
 
 ## Billing
 - Total = non-cancelled item prices + their purchase charges + extra charges - discount.
@@ -42,7 +42,7 @@
 ## Access and sync
 - Google sign-in, limited to two allowed accounts, enforced by server security rules. Stay signed in.
 - All create and edit actions work offline. Queue photo uploads and retry; show "not yet uploaded".
-- **[ASSUMED]** If both phones edit the same field offline, the last sync wins.
+- If both phones edit the same field offline, the last sync wins.
 - **[ASSUMED]** Order numbers must not collide when two phones are offline (e.g. prefix per user).
 
 ## Deleting

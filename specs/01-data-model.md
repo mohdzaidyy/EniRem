@@ -20,4 +20,4 @@ All records have id, createdAt, createdBy, updatedAt. Money is whole rupees. Dat
 ## Default templates
 - Kameez: Length, Chest, Waist, Hip, Chak, Sleeve, Daman, Neck
 - Bottom (pant/salwar): Length, Thigh, Mori, Elastic
-- **[ASSUMED]** Blouse, lehenga and others: owner adds fields in Settings
+- Blouse, lehenga and others: owner adds fields in Settings

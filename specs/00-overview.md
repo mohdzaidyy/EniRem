@@ -18,7 +18,7 @@ ML overload prediction, fingerprint lock, bulk import of notebooks.
 ## Platform
 - Android phone first, usable on tablet. UI in English.
 - Works offline and syncs when online.
-- **[ASSUMED]** Flutter + Firebase (Auth, Firestore, Storage). Check current Firebase pricing for photo storage before starting.
+- **Confirmed:** Flutter + Firebase (Auth, Firestore on Spark free plan). Cloud Storage for Firebase requires the Blaze plan (free quota in `us-central1`/`us-west1`/`us-east1`), so for now no billing account is linked: photos stay on-device in a persistent upload queue until upgraded to Blaze (or another free host is chosen).
 
 ## Build order
 See IMPLEMENTATION_PLAN.md.

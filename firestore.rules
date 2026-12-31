@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// Scaffold rule: deny all reads and writes until T03 configures
+// the two allowed owner Google accounts.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
