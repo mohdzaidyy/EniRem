@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "74955243368",
+    "project_id": "enirem-49c0a",
+    "storage_bucket": "enirem-49c0a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:74955243368:android:64b3f0847131623f40e0dd",
+        "android_client_info": {
+          "package_name": "com.example.enirem"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "74955243368-k0gfegst25huif9qlvfk5qppavu4fht7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.enirem",
+            "certificate_hash": "d3d4b684b7aa7295428e4d0216d7fd66c9a7e9b0"
+          }
+        },
+        {
+          "client_id": "74955243368-npt1ua59nn0n8eggg1fqs6kskl0e49o4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCEM6WkqMYZO81fQ2gXN6VG2qEOvtRNllo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "74955243368-npt1ua59nn0n8eggg1fqs6kskl0e49o4.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,6 +1,1 @@
-{
-  "firestore": {
-    "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
-  }
-}
+{"firestore":{"rules":"firestore.rules","indexes":"firestore.indexes.json"},"flutter":{"platforms":{"android":{"default":{"projectId":"enirem-49c0a","appId":"1:74955243368:android:64b3f0847131623f40e0dd","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"enirem-49c0a","configurations":{"android":"1:74955243368:android:64b3f0847131623f40e0dd"}}}}}}

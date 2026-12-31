@@ -1,11 +1,21 @@
 rules_version = '2';
 
-// Scaffold rule: deny all reads and writes until T03 configures
-// the two allowed owner Google accounts.
+// EniRem Firestore security rules.
+// Strictly restricted to the two verified owner Google accounts.
+// Any third Google account or unauthenticated caller is denied all reads and writes.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isAllowedOwner() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [
+          'enirem.reema@gmail.com',
+          'enirem.uzair@gmail.com'
+        ];
+    }
+
     match /{document=**} {
-      allow read, write: if false;
+      allow read, write: if isAllowedOwner();
     }
   }
 }
