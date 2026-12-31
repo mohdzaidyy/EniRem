@@ -1,7 +1,7 @@
 # Boutique Manager: Overview
 
 Android app for ONE tailoring boutique, replacing a paper notebook.
-Read STATE.md first, then files 00 to 04. Items marked **[ASSUMED]** need the owner's confirmation; keep them easy to change.
+Read STATE.md first, then your ticket and the files it lists. Items marked **[ASSUMED]** need the owner's confirmation; keep them easy to change.
 
 ## Users
 Two owners, who take orders and sew. Both have identical, full access.
@@ -21,9 +21,4 @@ ML overload prediction, fingerprint lock, bulk import of notebooks.
 - **[ASSUMED]** Flutter + Firebase (Auth, Firestore, Storage). Check current Firebase pricing for photo storage before starting.
 
 ## Build order
-1. Login, data model, sync
-2. Customers and measurements
-3. Garment list, orders, items, photos
-4. Delivery-date check, calendar days
-5. Billing, payments, receipt
-6. Home screen, reminders, WhatsApp
+See IMPLEMENTATION_PLAN.md.
