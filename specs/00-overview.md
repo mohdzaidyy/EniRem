@@ -1,6 +1,6 @@
-# Boutique Manager: Overview
+# EniRem — Boutique Manager: Overview
 
-Android app for ONE tailoring boutique, replacing a paper notebook.
+Android app for ONE tailoring boutique (**EniRem**), replacing a paper notebook.
 Read STATE.md first, then your ticket and the files it lists. Items marked **[ASSUMED]** need the owner's confirmation; keep them easy to change.
 
 ## Users

@@ -3,10 +3,10 @@
 Ledger for every agent or developer. Keep it short and true.
 
 ## Now
-- **Stage:** T01 complete (project scaffolded, lint/tests/Android build green)
-- **Next ticket:** T02 (UI) or T03 (Backend — requires Firebase project link)
+- **Stage:** T02 complete (EniRem branding, theme tokens, Inter font, shared components, shell, preview verified on Android)
+- **Next ticket:** T03 (Firebase setup and sign-in)
 - **In progress:** none
-- **Blockers:** Firebase Console project & `firebase`/`flutterfire` CLI not yet installed on this machine (needed for T03)
+- **Blockers:** Firebase project creation/linking + two allowed owner Google emails needed for T03
 
 ## Start of session
 1. Read this file.
@@ -27,7 +27,7 @@ Ledger for every agent or developer. Keep it short and true.
 
 ## Tickets
 - [x] T01 Scaffold project
-- [ ] T02 Theme and shared components
+- [x] T02 Theme and shared components
 - [ ] T03 Sign-in
 - [ ] T04 Login screen
 - [ ] T05 Customers data
@@ -60,6 +60,7 @@ Ledger for every agent or developer. Keep it short and true.
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2027-01-01 | Boutique and app name is **EniRem**. Finish T02 first, then set up Firebase for T03. |
 | 2027-01-01 | Owner confirmed Q1–Q5. Stay on free plan (Spark) with no billing account for now; Firebase Storage deferred until Blaze upgrade (`photos` module uses local storage + upload queue adapter). |
 | 2026-12-31 | UI follows 05-ui-design; readability first. Tickets split backend and UI |
 | 2026-12-31 | Version 1 scope and rules agreed; see 00 to 02 |
@@ -70,6 +71,7 @@ Ledger for every agent or developer. Keep it short and true.
 ## Session log
 | Date | Tasks | What changed, what's left, gotchas |
 |---|---|---|
+| 2027-01-01 | T02 Theme & UI | Renamed app to **EniRem** (`AndroidManifest.xml`, `00-overview.md`, `app.dart`). Bundled static `Inter` TTF weights (400–700) in `assets/fonts/`. Implemented `lib/app/theme.dart` tokens, `lib/ui/shared/*` (buttons, inputs, search, cards, dark card, order card, status/filter chips, segmented control, underline tabs, toggle row, toast banner/helper, empty state, responsive 640dp shell), and `lib/ui/preview/component_preview_screen.dart`. Fixed `EniRemContentWidth` `heightFactor: 1` inside bottom nav bar. Added WCAG AA contrast unit tests (17 pairs >= 4.5:1), typography/tabular-figure/reduced-motion tests, and 2.0x text scale + tablet max-width + component tests. `scripts/check.ps1` passes (0 lint issues, 29/29 tests). Verified screenshots on Android 17 emulator against `design-inspirations/`; polished `EniRemOrderCard` footer alignment. Next: set up Firebase for T03. |
 | 2027-01-01 | T01 Scaffold | Scaffolded `lib/app`, 7 `lib/modules/*` barrel files, `lib/ui/shared`, mirrored `test/*`. Added strict `analysis_options.yaml`, `scripts/check.ps1`, `scripts/check.sh`, `.github/workflows/ci.yml`, `firebase.json`, `firestore.indexes.json`, deny-all `firestore.rules`. Updated Android label to `Boutique Manager`. Verified `scripts/check.ps1` (analyze 0 issues, 1/1 test), `flutter build apk --debug`, and install on `emulator-5554`. Pending: link real Firebase project & install Firebase/FlutterFire CLI before T03. |
 | 2027-01-01 | Decisions Q1–Q5 | Recorded owner answers in STATE.md and updated 00, 01, 02, 05, T01. Checked Firebase Spark vs Blaze pricing for Storage and Firestore. Ready to start T01. |
 | 2026-12-31 | Tickets and design | Added 05, 06, tickets T01 to T21. No code yet. |
