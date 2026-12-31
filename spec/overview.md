@@ -1,7 +1,7 @@
 # Boutique Manager: Overview
 
 Android app for ONE tailoring boutique, replacing a paper notebook.
-Read files 00 to 04 before coding. Items marked **[ASSUMED]** need the owner's confirmation; keep them easy to change.
+Read STATE.md first, then files 00 to 04. Items marked **[ASSUMED]** need the owner's confirmation; keep them easy to change.
 
 ## Users
 Two owners, who take orders and sew. Both have identical, full access.
