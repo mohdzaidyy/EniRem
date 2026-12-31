@@ -3,8 +3,8 @@
 Ledger for every agent or developer. Keep it short and true.
 
 ## Now
-- **Stage:** T04 complete (Login screen, refusal state, sign-out verified on Android)
-- **Next ticket:** T05 (Customers data)
+- **Stage:** T05 complete (Customers data module, rules, Firestore & in-memory repos verified)
+- **Next ticket:** T06 (Customer screens)
 - **In progress:** none
 - **Blockers:** none
 
@@ -30,7 +30,7 @@ Ledger for every agent or developer. Keep it short and true.
 - [x] T02 Theme and shared components
 - [x] T03 Sign-in
 - [x] T04 Login screen
-- [ ] T05 Customers data
+- [x] T05 Customers data
 - [ ] T06 Customer screens
 - [ ] T07 Measurements data
 - [ ] T08 Measurement screens
@@ -72,6 +72,7 @@ Ledger for every agent or developer. Keep it short and true.
 ## Session log
 | Date | Tasks | What changed, what's left, gotchas |
 |---|---|---|
+| 2027-01-01 | T05 Customers data | Implemented `lib/modules/customers/` (barrel `customers.dart`, `phone_utils.dart`, `customer_models.dart`, `customer_rules.dart`, `in_memory_customers_repository.dart`, `firestore_customers_repository.dart`). Pure-Dart models & shared rules; atomic Firestore `WriteBatch` creates customer + default `"Self"` profile offline under `customers/{id}/profiles/{profileId}`. Phone normalization handles spaces/dashes/`+91`/`0`, duplicate detection includes archived records, customers archive instead of delete. Added `test/modules/customers/customers_test.dart`. `scripts/check.ps1` passes (0 issues, 47/47 tests). Ready for T06 (Customer screens). |
 | 2027-01-01 | T04 Login screen | Implemented `lib/ui/auth/login_screen.dart` (spacious warm ivory + edge-to-edge apricot glow, owner card, Google Sign-In pill CTA, clear refusal card for unauthorized accounts, calm error banner, quiet cancel, 2.0x text scale scrollable). Wired auth state gate and `More` tab account card with **Sign out** in `lib/app/app.dart` (injectable `AuthRepository`). Added `test/ui/auth/login_screen_test.dart` and updated `test/app/app_test.dart`. Verified `scripts/check.ps1` (0 issues, 40/40 tests), rebuilt APK, captured and polished `t04-login.png` on Android 17 emulator (moved glow outside `SafeArea`). Ready for T05 (Customers data). |
 | 2027-01-01 | T03 Sign-in | Linked Firebase project `enirem-49c0a` via FlutterFire (`com.example.enirem`, app ID `1:74955243368:android:64b3f0847131623f40e0dd`). Added Android debug SHA-1/SHA-256 and refreshed `google-services.json` (with Web client type 3). Deployed `firestore.rules` restricting reads/writes to verified `enirem.reema@gmail.com` and `enirem.uzair@gmail.com`. Added `firebase_core`, `firebase_auth`, `cloud_firestore`, `google_sign_in` (v7.2.0). Implemented `lib/modules/auth/` (`auth.dart`, `allowed_owners.dart`, `auth_models.dart`, `firebase_auth_repository.dart`, `firebase_bootstrap.dart`) with unlimited Firestore offline persistence. Wired `initializeEniRemFirebase()` in `main.dart`. Added `test/modules/auth/auth_test.dart`. Verified `scripts/check.ps1` (0 issues, 35/35 tests) and `flutter build apk --debug`. Ready for T04 (Login screen). |
 | 2027-01-01 | T02 Theme & UI | Renamed app to **EniRem** (`AndroidManifest.xml`, `00-overview.md`, `app.dart`). Bundled static `Inter` TTF weights (400–700) in `assets/fonts/`. Implemented `lib/app/theme.dart` tokens, `lib/ui/shared/*` (buttons, inputs, search, cards, dark card, order card, status/filter chips, segmented control, underline tabs, toggle row, toast banner/helper, empty state, responsive 640dp shell), and `lib/ui/preview/component_preview_screen.dart`. Fixed `EniRemContentWidth` `heightFactor: 1` inside bottom nav bar. Added WCAG AA contrast unit tests (17 pairs >= 4.5:1), typography/tabular-figure/reduced-motion tests, and 2.0x text scale + tablet max-width + component tests. `scripts/check.ps1` passes (0 lint issues, 29/29 tests). Verified screenshots on Android 17 emulator against `design-inspirations/`; polished `EniRemOrderCard` footer alignment. Next: set up Firebase for T03. |
