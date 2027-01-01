@@ -3,10 +3,10 @@
 Ledger for every agent or developer. Keep it short and true.
 
 ## Now
-- **Stage:** T06 & T08 complete (Customers + Measurements data & UI wired end-to-end, 62/62 tests green)
-- **Next ticket:** T09 (Photos data) — remember to decide cloud photo backup strategy before T09
+- **Stage:** T09 complete (Photos module with local storage, persistent retry queue, and Cloudflare R2 Worker adapter)
+- **Next ticket:** T10 (Photo capture UI)
 - **In progress:** none
-- **Blockers:** none
+- **Blockers:** none (deploy Cloudflare R2 Worker and pass `--dart-define=R2_WORKER_URL=...` when ready for live cross-phone photo sync)
 
 ## Start of session
 1. Read this file.
@@ -34,7 +34,7 @@ Ledger for every agent or developer. Keep it short and true.
 - [x] T06 Customer screens
 - [x] T07 Measurements data
 - [x] T08 Measurement screens
-- [ ] T09 Photos data
+- [x] T09 Photos data
 - [ ] T10 Photo capture
 - [ ] T11 Orders data
 - [ ] T12 Garment and price settings
@@ -60,6 +60,7 @@ Ledger for every agent or developer. Keep it short and true.
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2027-01-01 | Use **Cloudflare R2** (10 GB/month free, \$0 egress) via a Cloudflare Worker proxy (`R2WorkerPhotoObjectStore`, Firebase ID token auth, URL passed via `--dart-define=R2_WORKER_URL=...`) so no R2 secret keys ever ship in the APK or public repo. |
 | 2027-01-01 | Firebase project `enirem-49c0a` (Spark free plan, Firestore native) linked with Google Auth. Two allowed owner accounts: `enirem.reema@gmail.com`, `enirem.uzair@gmail.com`. |
 | 2027-01-01 | Boutique and app name is **EniRem**. Finish T02 first, then set up Firebase for T03. |
 | 2027-01-01 | Owner confirmed Q1–Q5. Stay on free plan (Spark) with no billing account for now; Firebase Storage deferred until Blaze upgrade (`photos` module uses local storage + upload queue adapter). |
@@ -75,6 +76,7 @@ Ledger for every agent or developer. Keep it short and true.
 ## Session log
 | Date | Tasks | What changed, what's left, gotchas |
 |---|---|---|
+| 2027-01-01 | T09 Photos data | Implemented `lib/modules/photos/` (`photos.dart`, `photo_models.dart`, `local_photo_storage.dart`, `r2_photo_object_store.dart`, `photo_upload_service.dart`). Added direct `http` dependency. Photos save locally first (`"Not yet uploaded"`), persist queue metadata in JSON across restarts, upload sequentially with `maxRetries` + `retryFailed()`, and target Cloudflare R2 via an authenticated Worker proxy (`PUT <baseUrl>/photos/<key>`). Added `test/modules/photos/photos_test.dart`. `scripts/check.ps1` passes (0 issues, 67/67 tests). Ready for T10 (Photo capture UI). |
 | 2027-01-01 | T06 restored + wired | Restored `lib/ui/customers/` (`customers_list_screen.dart`, `customer_form_screen.dart`, `customer_detail_screen.dart`, `customers_ui.dart`) with direct **Measure** and **History** buttons on every profile card. Wired `CustomersListScreen` into `lib/app/app.dart`. Added `test/ui/customers/customers_ui_test.dart` and updated `app_test.dart` / `login_screen_test.dart`. Verified `scripts/check.ps1` (0 issues, 62/62 tests). Ready to commit & push, then move to T09 (Photos data). |
 | 2027-01-01 | T08 Measurement UI | Implemented `lib/ui/measurements/` (`measurement_form_screen.dart`, `measurement_history_screen.dart`, `measurement_templates_screen.dart`, `measurements_ui.dart`). Form includes template chips, tabular-figure measurement inputs, quick `1/4` `1/2` `3/4` fraction buttons, sample garment toggle, note, and pinned offline save bar. History lists dated versions newest first with template filter and `"New version from this"`. Templates screen edits/adds templates (`More` tab → `Measurement templates`). Wired `measurementsRepository` into `lib/app/app.dart` and updated `app_test.dart` / `login_screen_test.dart`. Added `test/ui/measurements/measurements_ui_test.dart`. Verified `scripts/check.ps1` (0 issues, 59/59 tests). Note: discovered `lib/ui/customers/*` is absent from git history on this checkout, so marked T06 `[!]` until restored/rebuilt. |
 | 2027-01-01 | T07 Measurements data | Added `measurement_models.dart`, `measurement_rules.dart`, `in_memory_measurements_repository.dart`, `firestore_measurements_repository.dart` to `lib/modules/customers/` (exported via `customers.dart`). Seeds default `Kameez` (8 fields) and `Bottom (pant/salwar)` (4 fields) templates. Saving a measurement always creates a new dated version and preserves free-text values (e.g. `"36 1/2"`, `"16/9"`) with no calculation. Firestore writes are queued without awaiting server confirmation (tested via `MeasurementsFirestoreAdapter` + never-completing Completers). Pinned CI Flutter version to `3.47.4` in `.github/workflows/ci.yml`. `scripts/check.ps1` passes (0 issues, 55/55 tests). Ready for T08 (Measurement screens). |
