@@ -3,8 +3,8 @@
 Ledger for every agent or developer. Keep it short and true.
 
 ## Now
-- **Stage:** T07 complete (measurements templates with defaults & versioned measurements, offline-safe Firestore writes)
-- **Next ticket:** T08 (Measurement screens)
+- **Stage:** T06 & T08 complete (Customers + Measurements data & UI wired end-to-end, 62/62 tests green)
+- **Next ticket:** T09 (Photos data) — remember to decide cloud photo backup strategy before T09
 - **In progress:** none
 - **Blockers:** none
 
@@ -33,7 +33,7 @@ Ledger for every agent or developer. Keep it short and true.
 - [x] T05 Customers data
 - [x] T06 Customer screens
 - [x] T07 Measurements data
-- [ ] T08 Measurement screens
+- [x] T08 Measurement screens
 - [ ] T09 Photos data
 - [ ] T10 Photo capture
 - [ ] T11 Orders data
@@ -75,6 +75,8 @@ Ledger for every agent or developer. Keep it short and true.
 ## Session log
 | Date | Tasks | What changed, what's left, gotchas |
 |---|---|---|
+| 2027-01-01 | T06 restored + wired | Restored `lib/ui/customers/` (`customers_list_screen.dart`, `customer_form_screen.dart`, `customer_detail_screen.dart`, `customers_ui.dart`) with direct **Measure** and **History** buttons on every profile card. Wired `CustomersListScreen` into `lib/app/app.dart`. Added `test/ui/customers/customers_ui_test.dart` and updated `app_test.dart` / `login_screen_test.dart`. Verified `scripts/check.ps1` (0 issues, 62/62 tests). Ready to commit & push, then move to T09 (Photos data). |
+| 2027-01-01 | T08 Measurement UI | Implemented `lib/ui/measurements/` (`measurement_form_screen.dart`, `measurement_history_screen.dart`, `measurement_templates_screen.dart`, `measurements_ui.dart`). Form includes template chips, tabular-figure measurement inputs, quick `1/4` `1/2` `3/4` fraction buttons, sample garment toggle, note, and pinned offline save bar. History lists dated versions newest first with template filter and `"New version from this"`. Templates screen edits/adds templates (`More` tab → `Measurement templates`). Wired `measurementsRepository` into `lib/app/app.dart` and updated `app_test.dart` / `login_screen_test.dart`. Added `test/ui/measurements/measurements_ui_test.dart`. Verified `scripts/check.ps1` (0 issues, 59/59 tests). Note: discovered `lib/ui/customers/*` is absent from git history on this checkout, so marked T06 `[!]` until restored/rebuilt. |
 | 2027-01-01 | T07 Measurements data | Added `measurement_models.dart`, `measurement_rules.dart`, `in_memory_measurements_repository.dart`, `firestore_measurements_repository.dart` to `lib/modules/customers/` (exported via `customers.dart`). Seeds default `Kameez` (8 fields) and `Bottom (pant/salwar)` (4 fields) templates. Saving a measurement always creates a new dated version and preserves free-text values (e.g. `"36 1/2"`, `"16/9"`) with no calculation. Firestore writes are queued without awaiting server confirmation (tested via `MeasurementsFirestoreAdapter` + never-completing Completers). Pinned CI Flutter version to `3.47.4` in `.github/workflows/ci.yml`. `scripts/check.ps1` passes (0 issues, 55/55 tests). Ready for T08 (Measurement screens). |
 | 2027-01-01 | Audit fixes + T06 | Fixed offline write hang in `FirestoreCustomersRepository` (`setCustomerDoc`, `createCustomerWithDefaultProfile`, `setProfileDoc` now queued via `unawaited` + `onWriteError` instead of awaiting server ack; cache-first doc reads). Added `CustomersFirestoreAdapter` seam and `test/modules/customers/firestore_customers_repository_test.dart` (3/3 pass with never-completing Completers). Verified `firestore.rules` in Firebase Firestore Emulator (JDK 26, v1.23.0): both verified owners (case-insensitive) allowed; unverified owner, third Google account (`stranger@gmail.com`), and unauthenticated caller all denied (`PERMISSION_DENIED`). Checked GitHub Actions API: `Run flutter analyze` failed (exit code 1) on first and latest runs (`53035062990`, `53041455119`), `Run flutter test` skipped; raw log API returned 403. Completed T06 customer screens (`lib/ui/customers/*`, wired `Customers` tab in `app.dart`, `test/ui/customers/customers_ui_test.dart`, screenshots captured). Fixed `EniRemTextField` `mainAxisSize.min` and `_ProfileDialog` controller disposal. |
 | 2027-01-01 | T05 Customers data | Implemented `lib/modules/customers/` (barrel `customers.dart`, `phone_utils.dart`, `customer_models.dart`, `customer_rules.dart`, `in_memory_customers_repository.dart`, `firestore_customers_repository.dart`). Pure-Dart models & shared rules; atomic Firestore `WriteBatch` creates customer + default `"Self"` profile offline under `customers/{id}/profiles/{profileId}`. Phone normalization handles spaces/dashes/`+91`/`0`, duplicate detection includes archived records, customers archive instead of delete. Added `test/modules/customers/customers_test.dart`. `scripts/check.ps1` passes (0 issues, 47/47 tests). Ready for T06 (Customer screens). |

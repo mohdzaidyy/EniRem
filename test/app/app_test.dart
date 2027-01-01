@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:enirem/app/app.dart';
 import 'package:enirem/app/theme.dart';
 import 'package:enirem/modules/auth/auth.dart';
+import 'package:enirem/modules/customers/customers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -38,9 +39,20 @@ void main() {
     WidgetTester tester,
   ) async {
     final _SignedInAuthRepository repo = _SignedInAuthRepository();
+    final InMemoryCustomersRepository customers = InMemoryCustomersRepository();
+    final InMemoryMeasurementsRepository measurements =
+        InMemoryMeasurementsRepository();
     addTearDown(repo.dispose);
+    addTearDown(customers.dispose);
+    addTearDown(measurements.dispose);
 
-    await tester.pumpWidget(BoutiqueApp(authRepository: repo));
+    await tester.pumpWidget(
+      BoutiqueApp(
+        authRepository: repo,
+        customersRepository: customers,
+        measurementsRepository: measurements,
+      ),
+    );
 
     expect(find.text('EniRem Design Kit'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
@@ -53,10 +65,7 @@ void main() {
     await tester.tap(find.text('Customers'));
     await tester.pumpAndSettle();
     expect(find.byType(FloatingActionButton), findsNothing);
-    expect(
-      find.text('Customer directory and profiles arrive in T06.'),
-      findsOneWidget,
-    );
+    expect(find.text('No customers yet'), findsOneWidget);
 
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
@@ -71,12 +80,21 @@ void main() {
     addTearDown(tester.view.reset);
 
     final _SignedInAuthRepository repo = _SignedInAuthRepository();
+    final InMemoryCustomersRepository customers = InMemoryCustomersRepository();
+    final InMemoryMeasurementsRepository measurements =
+        InMemoryMeasurementsRepository();
     addTearDown(repo.dispose);
+    addTearDown(customers.dispose);
+    addTearDown(measurements.dispose);
 
     await tester.pumpWidget(
       MediaQuery(
         data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
-        child: BoutiqueApp(authRepository: repo),
+        child: BoutiqueApp(
+          authRepository: repo,
+          customersRepository: customers,
+          measurementsRepository: measurements,
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -93,9 +111,20 @@ void main() {
     addTearDown(tester.view.reset);
 
     final _SignedInAuthRepository repo = _SignedInAuthRepository();
+    final InMemoryCustomersRepository customers = InMemoryCustomersRepository();
+    final InMemoryMeasurementsRepository measurements =
+        InMemoryMeasurementsRepository();
     addTearDown(repo.dispose);
+    addTearDown(customers.dispose);
+    addTearDown(measurements.dispose);
 
-    await tester.pumpWidget(BoutiqueApp(authRepository: repo));
+    await tester.pumpWidget(
+      BoutiqueApp(
+        authRepository: repo,
+        customersRepository: customers,
+        measurementsRepository: measurements,
+      ),
+    );
     await tester.pumpAndSettle();
 
     final RenderBox listBox = tester.renderObject<RenderBox>(

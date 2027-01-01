@@ -1,17 +1,31 @@
 import 'package:flutter/material.dart';
 
 import '../modules/auth/auth.dart';
+import '../modules/customers/customers.dart';
 import '../ui/auth/login_screen.dart';
+import '../ui/customers/customers_ui.dart';
+import '../ui/measurements/measurements_ui.dart';
 import '../ui/preview/component_preview_screen.dart';
 import '../ui/shared/shared.dart';
 import 'theme.dart';
 
 /// Root widget for EniRem.
 class BoutiqueApp extends StatefulWidget {
-  const BoutiqueApp({this.authRepository, super.key});
+  const BoutiqueApp({
+    this.authRepository,
+    this.customersRepository,
+    this.measurementsRepository,
+    super.key,
+  });
 
   /// Injectable for widget tests; defaults to [FirebaseAuthRepository].
   final AuthRepository? authRepository;
+
+  /// Injectable for widget tests; defaults to [FirestoreCustomersRepository].
+  final CustomersRepository? customersRepository;
+
+  /// Injectable for widget tests; defaults to [FirestoreMeasurementsRepository].
+  final MeasurementsRepository? measurementsRepository;
 
   @override
   State<BoutiqueApp> createState() => _BoutiqueAppState();
@@ -20,6 +34,16 @@ class BoutiqueApp extends StatefulWidget {
 class _BoutiqueAppState extends State<BoutiqueApp> {
   late final AuthRepository _authRepository =
       widget.authRepository ?? FirebaseAuthRepository();
+  CustomersRepository? _customersRepository;
+  MeasurementsRepository? _measurementsRepository;
+
+  CustomersRepository get _resolvedCustomersRepository =>
+      _customersRepository ??=
+          widget.customersRepository ?? FirestoreCustomersRepository();
+
+  MeasurementsRepository get _resolvedMeasurementsRepository =>
+      _measurementsRepository ??=
+          widget.measurementsRepository ?? FirestoreMeasurementsRepository();
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +61,8 @@ class _BoutiqueAppState extends State<BoutiqueApp> {
           }
           return _AuthenticatedShell(
             user: user,
+            customersRepository: _resolvedCustomersRepository,
+            measurementsRepository: _resolvedMeasurementsRepository,
             onSignOut: _authRepository.signOut,
           );
         },
@@ -48,10 +74,14 @@ class _BoutiqueAppState extends State<BoutiqueApp> {
 class _AuthenticatedShell extends StatefulWidget {
   const _AuthenticatedShell({
     required this.user,
+    required this.customersRepository,
+    required this.measurementsRepository,
     required this.onSignOut,
   });
 
   final AuthUser user;
+  final CustomersRepository customersRepository;
+  final MeasurementsRepository measurementsRepository;
   final Future<void> Function() onSignOut;
 
   @override
@@ -75,10 +105,10 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
   Widget build(BuildContext context) {
     final Widget body = switch (_selectedTab) {
       EniRemTab.home => const ComponentPreviewScreen(),
-      EniRemTab.customers => const _PlaceholderTab(
-          icon: Icons.people_outline_rounded,
-          title: 'Customers',
-          message: 'Customer directory and profiles arrive in T06.',
+      EniRemTab.customers => CustomersListScreen(
+          repository: widget.customersRepository,
+          measurementsRepository: widget.measurementsRepository,
+          actorId: widget.user.email,
         ),
       EniRemTab.calendar => const _PlaceholderTab(
           icon: Icons.calendar_today_outlined,
@@ -87,6 +117,7 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
         ),
       EniRemTab.more => _MoreTab(
           user: widget.user,
+          measurementsRepository: widget.measurementsRepository,
           signingOut: _signingOut,
           onSignOut: _handleSignOut,
         ),
@@ -107,11 +138,13 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
 class _MoreTab extends StatelessWidget {
   const _MoreTab({
     required this.user,
+    required this.measurementsRepository,
     required this.signingOut,
     required this.onSignOut,
   });
 
   final AuthUser user;
+  final MeasurementsRepository measurementsRepository;
   final bool signingOut;
   final VoidCallback onSignOut;
 
@@ -146,6 +179,41 @@ class _MoreTab extends StatelessWidget {
                 icon: Icons.logout_rounded,
                 onPressed: signingOut ? null : onSignOut,
               ),
+            ],
+          ),
+        ),
+        const SizedBox(height: EniRemSpacing.md),
+        EniRemCard(
+          onTap: () {
+            Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (BuildContext context) => MeasurementTemplatesScreen(
+                  repository: measurementsRepository,
+                  actorId: user.email,
+                ),
+              ),
+            );
+          },
+          child: const Row(
+            children: <Widget>[
+              Icon(Icons.straighten_rounded, color: EniRemColors.primary),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Measurement templates',
+                      style: EniRemTypography.bodyStrong,
+                    ),
+                    Text(
+                      'Edit Kameez, Bottom, or add Blouse & Lehenga',
+                      style: EniRemTypography.secondary,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: EniRemColors.inkMuted),
             ],
           ),
         ),

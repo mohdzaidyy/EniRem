@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:enirem/app/app.dart';
 import 'package:enirem/modules/auth/auth.dart';
+import 'package:enirem/modules/customers/customers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -62,12 +63,20 @@ void main() {
       final FakeAuthRepository repo = FakeAuthRepository(
         nextResult: AuthSignedIn(owner),
       );
+      final InMemoryCustomersRepository customers =
+          InMemoryCustomersRepository();
+      final InMemoryMeasurementsRepository measurements =
+          InMemoryMeasurementsRepository();
       addTearDown(repo.dispose);
+      addTearDown(customers.dispose);
+      addTearDown(measurements.dispose);
 
       await tester.pumpWidget(
         BoutiqueApp(
           key: ValueKey<String>(owner.uid),
           authRepository: repo,
+          customersRepository: customers,
+          measurementsRepository: measurements,
         ),
       );
       await tester.pumpAndSettle();
@@ -99,9 +108,20 @@ void main() {
     final FakeAuthRepository repo = FakeAuthRepository(
       nextResult: const AuthUnauthorized(email: 'stranger@gmail.com'),
     );
+    final InMemoryCustomersRepository customers = InMemoryCustomersRepository();
+    final InMemoryMeasurementsRepository measurements =
+        InMemoryMeasurementsRepository();
     addTearDown(repo.dispose);
+    addTearDown(customers.dispose);
+    addTearDown(measurements.dispose);
 
-    await tester.pumpWidget(BoutiqueApp(authRepository: repo));
+    await tester.pumpWidget(
+      BoutiqueApp(
+        authRepository: repo,
+        customersRepository: customers,
+        measurementsRepository: measurements,
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Continue with Google'));
