@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -5,6 +7,7 @@ import '../../app/theme.dart';
 import '../../modules/customers/customers.dart';
 import '../../modules/orders/orders.dart';
 import '../../modules/photos/photos.dart';
+import '../../modules/scheduling/scheduling.dart';
 import '../photos/photos_ui.dart';
 import '../shared/shared.dart';
 
@@ -25,6 +28,7 @@ class OrderItemEditorScreen extends StatefulWidget {
     required this.profiles,
     required this.measurementsRepository,
     required this.actorId,
+    this.schedulingRepository,
     this.photosRepository,
     this.photoPicker,
     this.existing,
@@ -37,6 +41,7 @@ class OrderItemEditorScreen extends StatefulWidget {
   final List<CustomerProfile> profiles;
   final MeasurementsRepository measurementsRepository;
   final String actorId;
+  final SchedulingRepository? schedulingRepository;
   final PhotosRepository? photosRepository;
   final PhotoPicker? photoPicker;
   final OrderItemDraft? existing;
@@ -63,6 +68,8 @@ class _OrderItemEditorScreenState extends State<OrderItemEditorScreen> {
   late final TextEditingController _styleController;
 
   MeasurementSnapshot? _snapshot;
+  DateCheckResult? _dateCheck;
+  bool _checkingDate = false;
   final List<ItemPhotoRef> _photoRefs = <ItemPhotoRef>[];
   final List<Purchase> _purchases = <Purchase>[];
   late final PhotoPicker _photoPicker =
@@ -123,6 +130,7 @@ class _OrderItemEditorScreenState extends State<OrderItemEditorScreen> {
     if (item == null) {
       _refreshSnapshot();
     }
+    unawaited(_refreshDateCheck());
   }
 
   @override
@@ -168,12 +176,44 @@ class _OrderItemEditorScreenState extends State<OrderItemEditorScreen> {
     });
   }
 
+  int get _additionalSuits {
+    final Garment? g = _selectedGarment;
+    if (g == null || !g.countsAsSuit || _workType != WorkType.fresh) {
+      return 0;
+    }
+    final OrderItem? existing = widget.existing?.item;
+    if (existing != null &&
+        formatDateKey(existing.deliveryDate) == formatDateKey(_deliveryDate) &&
+        countsTowardSuitLimit(existing)) {
+      return 0;
+    }
+    return 1;
+  }
+
+  Future<void> _refreshDateCheck() async {
+    final SchedulingRepository? repo = widget.schedulingRepository;
+    if (repo == null) return;
+    setState(() => _checkingDate = true);
+    final DateCheckResult result = await repo.checkDeliveryDate(
+      date: _deliveryDate,
+      additionalSuits: _additionalSuits,
+      isNewItem: widget.existing == null,
+      today: _todayDateOnly,
+    );
+    if (!mounted) return;
+    setState(() {
+      _dateCheck = result;
+      _checkingDate = false;
+    });
+  }
+
   void _onGarmentSelected(Garment garment) {
     setState(() {
       _selectedGarment = garment;
       _priceController.text = garment.defaultPriceFor(_workType).toString();
     });
     _refreshSnapshot();
+    unawaited(_refreshDateCheck());
   }
 
   void _onWorkTypeChanged(WorkType type) {
@@ -185,6 +225,7 @@ class _OrderItemEditorScreenState extends State<OrderItemEditorScreen> {
             .toString();
       }
     });
+    unawaited(_refreshDateCheck());
   }
 
   Future<void> _pickDate() async {
@@ -200,6 +241,7 @@ class _OrderItemEditorScreenState extends State<OrderItemEditorScreen> {
     );
     if (picked == null || !mounted) return;
     setState(() => _deliveryDate = picked);
+    unawaited(_refreshDateCheck());
   }
 
   Future<void> _addPhoto(PhotoCaptureSource source) async {
@@ -248,6 +290,14 @@ class _OrderItemEditorScreenState extends State<OrderItemEditorScreen> {
     }
     if (price == null || price < 0) {
       setState(() => _error = 'Enter a valid price in whole rupees.');
+      return;
+    }
+    if (_dateCheck != null && !_dateCheck!.canSave) {
+      setState(
+        () => _error = _dateCheck!.warnings.isNotEmpty
+            ? _dateCheck!.warnings.first
+            : 'Pick today or a future delivery date.',
+      );
       return;
     }
 
@@ -382,6 +432,13 @@ class _OrderItemEditorScreenState extends State<OrderItemEditorScreen> {
                             icon: Icons.event_outlined,
                             onPressed: _pickDate,
                           ),
+                          if (_dateCheck != null || _checkingDate) ...<Widget>[
+                            const SizedBox(height: EniRemSpacing.sm),
+                            _DeliveryDateLoadPanel(
+                              check: _dateCheck,
+                              loading: _checkingDate,
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -698,6 +755,121 @@ class _AddPurchaseDialogState extends State<_AddPurchaseDialog> {
 String? _trimOrNull(String raw) {
   final String t = raw.trim();
   return t.isEmpty ? null : t;
+}
+
+class _DeliveryDateLoadPanel extends StatelessWidget {
+  const _DeliveryDateLoadPanel({required this.check, required this.loading});
+
+  final DateCheckResult? check;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final DateCheckResult? result = check;
+    if (result == null) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 4),
+        child: Text('Checking date load...', style: EniRemTypography.secondary),
+      );
+    }
+
+    final DayLoad load = result.load;
+    final bool hasBlockedError = !result.canSave;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(EniRemSpacing.sm),
+      decoration: BoxDecoration(
+        color: EniRemColors.bg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: EniRemColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  '${load.orderCount} ${load.orderCount == 1 ? 'order' : 'orders'}'
+                  ' · ${load.itemCount} ${load.itemCount == 1 ? 'item' : 'items'}'
+                  ' · ${load.suitCount}/${load.dailySuitLimit} suits due',
+                  style: EniRemTypography.bodyStrong.copyWith(
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
+                ),
+              ),
+              if (loading)
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+            ],
+          ),
+          if (load.items.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 4),
+            ...load.items.take(4).map((OrderItem existing) {
+              return Text(
+                '• ${existing.garmentName} · ${existing.workType.label}'
+                '${countsTowardSuitLimit(existing) ? ' (Suit)' : ''}',
+                style: EniRemTypography.secondary,
+              );
+            }),
+            if (load.items.length > 4)
+              Text(
+                '+ ${load.items.length - 4} more item(s)',
+                style: EniRemTypography.secondary,
+              ),
+          ],
+          for (final String warning in result.warnings) ...<Widget>[
+            const SizedBox(height: EniRemSpacing.xs),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: EniRemSpacing.sm,
+                vertical: 6,
+              ),
+              decoration: BoxDecoration(
+                color: hasBlockedError
+                    ? EniRemColors.dangerBg
+                    : EniRemColors.warningBg,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Icon(
+                    hasBlockedError
+                        ? Icons.error_outline_rounded
+                        : Icons.warning_amber_rounded,
+                    size: 18,
+                    color: hasBlockedError
+                        ? EniRemColors.danger
+                        : EniRemColors.warning,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      warning,
+                      style: EniRemTypography.secondary.copyWith(
+                        color: hasBlockedError
+                            ? EniRemColors.danger
+                            : EniRemColors.warning,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 String _formatShortDate(DateTime date) {

@@ -4,6 +4,7 @@ import '../../app/theme.dart';
 import '../../modules/customers/customers.dart';
 import '../../modules/orders/orders.dart';
 import '../../modules/photos/photos.dart';
+import '../../modules/scheduling/scheduling.dart';
 import '../customers/customers_ui.dart';
 import '../photos/photos_ui.dart';
 import '../shared/shared.dart';
@@ -20,6 +21,7 @@ class HomeScreen extends StatefulWidget {
     required this.customersRepository,
     required this.measurementsRepository,
     required this.actorId,
+    this.schedulingRepository,
     this.photosRepository,
     this.photoPicker,
     this.clock,
@@ -30,6 +32,7 @@ class HomeScreen extends StatefulWidget {
   final CustomersRepository customersRepository;
   final MeasurementsRepository measurementsRepository;
   final String actorId;
+  final SchedulingRepository? schedulingRepository;
   final PhotosRepository? photosRepository;
   final PhotoPicker? photoPicker;
   final DateTime Function()? clock;
@@ -74,6 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ordersRepository: widget.ordersRepository,
           customersRepository: widget.customersRepository,
           measurementsRepository: widget.measurementsRepository,
+          schedulingRepository: widget.schedulingRepository,
           photosRepository: widget.photosRepository,
           photoPicker: widget.photoPicker,
           actorId: widget.actorId,

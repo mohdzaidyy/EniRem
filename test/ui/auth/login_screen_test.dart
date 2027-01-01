@@ -6,6 +6,7 @@ import 'package:enirem/modules/auth/auth.dart';
 import 'package:enirem/modules/customers/customers.dart';
 import 'package:enirem/modules/orders/orders.dart';
 import 'package:enirem/modules/photos/photos.dart';
+import 'package:enirem/modules/scheduling/scheduling.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -94,11 +95,14 @@ void main() {
       final InMemoryMeasurementsRepository measurements =
           InMemoryMeasurementsRepository();
       final InMemoryOrdersRepository orders = InMemoryOrdersRepository();
+      final InMemorySchedulingRepository scheduling =
+          InMemorySchedulingRepository(ordersRepository: orders);
       final PhotoUploadService photos = _testPhotos();
       addTearDown(repo.dispose);
       addTearDown(customers.dispose);
       addTearDown(measurements.dispose);
       addTearDown(orders.dispose);
+      addTearDown(scheduling.dispose);
       addTearDown(photos.dispose);
 
       await tester.pumpWidget(
@@ -108,6 +112,7 @@ void main() {
           customersRepository: customers,
           measurementsRepository: measurements,
           ordersRepository: orders,
+          schedulingRepository: scheduling,
           photosRepository: photos,
         ),
       );
@@ -144,11 +149,14 @@ void main() {
     final InMemoryMeasurementsRepository measurements =
         InMemoryMeasurementsRepository();
     final InMemoryOrdersRepository orders = InMemoryOrdersRepository();
+    final InMemorySchedulingRepository scheduling =
+        InMemorySchedulingRepository(ordersRepository: orders);
     final PhotoUploadService photos = _testPhotos();
     addTearDown(repo.dispose);
     addTearDown(customers.dispose);
     addTearDown(measurements.dispose);
     addTearDown(orders.dispose);
+    addTearDown(scheduling.dispose);
     addTearDown(photos.dispose);
 
     await tester.pumpWidget(
@@ -157,6 +165,7 @@ void main() {
         customersRepository: customers,
         measurementsRepository: measurements,
         ordersRepository: orders,
+        schedulingRepository: scheduling,
         photosRepository: photos,
       ),
     );

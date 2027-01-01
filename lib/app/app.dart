@@ -4,11 +4,13 @@ import '../modules/auth/auth.dart';
 import '../modules/customers/customers.dart';
 import '../modules/orders/orders.dart';
 import '../modules/photos/photos.dart';
+import '../modules/scheduling/scheduling.dart';
 import '../ui/auth/login_screen.dart';
 import '../ui/customers/customers_ui.dart';
 import '../ui/measurements/measurements_ui.dart';
 import '../ui/orders/orders_ui.dart';
 import '../ui/photos/photos_ui.dart';
+import '../ui/scheduling/scheduling_ui.dart';
 import '../ui/shared/shared.dart';
 import 'theme.dart';
 
@@ -19,6 +21,7 @@ class BoutiqueApp extends StatefulWidget {
     this.customersRepository,
     this.measurementsRepository,
     this.ordersRepository,
+    this.schedulingRepository,
     this.photosRepository,
     this.photoPicker,
     super.key,
@@ -36,6 +39,9 @@ class BoutiqueApp extends StatefulWidget {
   /// Injectable for widget tests; defaults to [FirestoreOrdersRepository].
   final OrdersRepository? ordersRepository;
 
+  /// Injectable for widget tests; defaults to [FirestoreSchedulingRepository].
+  final SchedulingRepository? schedulingRepository;
+
   /// Injectable for widget tests; defaults to [createDevicePhotosRepository].
   final PhotosRepository? photosRepository;
 
@@ -52,6 +58,7 @@ class _BoutiqueAppState extends State<BoutiqueApp> {
   CustomersRepository? _customersRepository;
   MeasurementsRepository? _measurementsRepository;
   OrdersRepository? _ordersRepository;
+  SchedulingRepository? _schedulingRepository;
   PhotosRepository? _photosRepository;
   bool _loadingPhotosRepo = false;
 
@@ -66,6 +73,13 @@ class _BoutiqueAppState extends State<BoutiqueApp> {
   OrdersRepository get _resolvedOrdersRepository =>
       _ordersRepository ??=
           widget.ordersRepository ?? FirestoreOrdersRepository();
+
+  SchedulingRepository get _resolvedSchedulingRepository =>
+      _schedulingRepository ??=
+          widget.schedulingRepository ??
+          FirestoreSchedulingRepository(
+            ordersRepository: _resolvedOrdersRepository,
+          );
 
   @override
   void initState() {
@@ -105,6 +119,7 @@ class _BoutiqueAppState extends State<BoutiqueApp> {
             customersRepository: _resolvedCustomersRepository,
             measurementsRepository: _resolvedMeasurementsRepository,
             ordersRepository: _resolvedOrdersRepository,
+            schedulingRepository: _resolvedSchedulingRepository,
             photosRepository: _photosRepository,
             photoPicker: widget.photoPicker,
             onSignOut: _authRepository.signOut,
@@ -121,6 +136,7 @@ class _AuthenticatedShell extends StatefulWidget {
     required this.customersRepository,
     required this.measurementsRepository,
     required this.ordersRepository,
+    required this.schedulingRepository,
     required this.photosRepository,
     required this.onSignOut,
     this.photoPicker,
@@ -130,6 +146,7 @@ class _AuthenticatedShell extends StatefulWidget {
   final CustomersRepository customersRepository;
   final MeasurementsRepository measurementsRepository;
   final OrdersRepository ordersRepository;
+  final SchedulingRepository schedulingRepository;
   final PhotosRepository? photosRepository;
   final PhotoPicker? photoPicker;
   final Future<void> Function() onSignOut;
@@ -158,6 +175,7 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
           ordersRepository: widget.ordersRepository,
           customersRepository: widget.customersRepository,
           measurementsRepository: widget.measurementsRepository,
+          schedulingRepository: widget.schedulingRepository,
           photosRepository: widget.photosRepository,
           photoPicker: widget.photoPicker,
           actorId: widget.user.email,
@@ -169,16 +187,21 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
           photoPicker: widget.photoPicker,
           actorId: widget.user.email,
         ),
-      EniRemTab.calendar => const _PlaceholderTab(
-          icon: Icons.calendar_today_outlined,
-          title: 'Calendar',
-          message: 'Daily load, holidays, and reserved days arrive in T16.',
+      EniRemTab.calendar => CalendarScreen(
+          schedulingRepository: widget.schedulingRepository,
+          ordersRepository: widget.ordersRepository,
+          customersRepository: widget.customersRepository,
+          measurementsRepository: widget.measurementsRepository,
+          photosRepository: widget.photosRepository,
+          photoPicker: widget.photoPicker,
+          actorId: widget.user.email,
         ),
       EniRemTab.more => _MoreTab(
           user: widget.user,
           customersRepository: widget.customersRepository,
           measurementsRepository: widget.measurementsRepository,
           ordersRepository: widget.ordersRepository,
+          schedulingRepository: widget.schedulingRepository,
           photosRepository: widget.photosRepository,
           photoPicker: widget.photoPicker,
           signingOut: _signingOut,
@@ -197,6 +220,7 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
                   ordersRepository: widget.ordersRepository,
                   customersRepository: widget.customersRepository,
                   measurementsRepository: widget.measurementsRepository,
+                  schedulingRepository: widget.schedulingRepository,
                   photosRepository: widget.photosRepository,
                   photoPicker: widget.photoPicker,
                   actorId: widget.user.email,
@@ -221,6 +245,7 @@ class _MoreTab extends StatelessWidget {
     required this.customersRepository,
     required this.measurementsRepository,
     required this.ordersRepository,
+    required this.schedulingRepository,
     required this.photosRepository,
     required this.signingOut,
     required this.onSignOut,
@@ -231,6 +256,7 @@ class _MoreTab extends StatelessWidget {
   final CustomersRepository customersRepository;
   final MeasurementsRepository measurementsRepository;
   final OrdersRepository ordersRepository;
+  final SchedulingRepository schedulingRepository;
   final PhotosRepository? photosRepository;
   final PhotoPicker? photoPicker;
   final bool signingOut;
@@ -411,38 +437,58 @@ class _MoreTab extends StatelessWidget {
           ),
         ),
         const SizedBox(height: EniRemSpacing.md),
-        const EniRemEmptyState(
-          icon: Icons.settings_outlined,
-          title: 'Settings & reminders',
-          message: 'Suit limits and daily reminders arrive in T16 to T20.',
+        StreamBuilder<SchedulingSettings>(
+          stream: schedulingRepository.watchSettings(),
+          builder: (
+            BuildContext context,
+            AsyncSnapshot<SchedulingSettings> settingsSnap,
+          ) {
+            final SchedulingSettings settings =
+                settingsSnap.data ?? SchedulingSettings.defaults();
+            return EniRemCard(
+              onTap: () async {
+                final int? updated = await showDailySuitLimitDialog(
+                  context,
+                  schedulingRepository: schedulingRepository,
+                  currentSettings: settings,
+                  actorId: user.email,
+                );
+                if (!context.mounted || updated == null) return;
+                showEniRemToast(
+                  context,
+                  message: 'Suit limit updated',
+                  subtitle: 'Daily limit set to $updated suits.',
+                );
+              },
+              child: Row(
+                children: <Widget>[
+                  const Icon(Icons.tune_rounded, color: EniRemColors.primary),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        const Text(
+                          'Daily suit limit',
+                          style: EniRemTypography.bodyStrong,
+                        ),
+                        Text(
+                          'Warn after ${settings.dailySuitLimit} suits per day',
+                          style: EniRemTypography.secondary,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: EniRemColors.inkMuted,
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ],
-    );
-  }
-}
-
-class _PlaceholderTab extends StatelessWidget {
-  const _PlaceholderTab({
-    required this.icon,
-    required this.title,
-    required this.message,
-  });
-
-  final IconData icon;
-  final String title;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(EniRemSpacing.screenPadding),
-      child: Center(
-        child: EniRemEmptyState(
-          icon: icon,
-          title: title,
-          message: message,
-        ),
-      ),
     );
   }
 }

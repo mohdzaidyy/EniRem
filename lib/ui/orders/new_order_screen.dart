@@ -5,6 +5,7 @@ import '../../app/theme.dart';
 import '../../modules/customers/customers.dart';
 import '../../modules/orders/orders.dart';
 import '../../modules/photos/photos.dart';
+import '../../modules/scheduling/scheduling.dart';
 import '../photos/photos_ui.dart';
 import '../shared/shared.dart';
 import 'order_item_editor_screen.dart';
@@ -16,6 +17,7 @@ class NewOrderScreen extends StatefulWidget {
     required this.customersRepository,
     required this.measurementsRepository,
     required this.actorId,
+    this.schedulingRepository,
     this.photosRepository,
     this.photoPicker,
     this.existing,
@@ -27,6 +29,7 @@ class NewOrderScreen extends StatefulWidget {
   final CustomersRepository customersRepository;
   final MeasurementsRepository measurementsRepository;
   final String actorId;
+  final SchedulingRepository? schedulingRepository;
   final PhotosRepository? photosRepository;
   final PhotoPicker? photoPicker;
   final OrderAggregate? existing;
@@ -159,6 +162,7 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
               profiles: _profiles,
               measurementsRepository: widget.measurementsRepository,
               actorId: widget.actorId,
+              schedulingRepository: widget.schedulingRepository,
               photosRepository: widget.photosRepository,
               photoPicker: widget.photoPicker,
               existing: editIndex == null ? null : _drafts[editIndex],
