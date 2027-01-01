@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme.dart';
 import '../../modules/billing/billing.dart';
 import '../../modules/customers/customers.dart';
+import '../../modules/notifications/notifications.dart';
 import '../../modules/orders/orders.dart';
 import '../../modules/photos/photos.dart';
 import '../../modules/scheduling/scheduling.dart';
@@ -21,6 +22,7 @@ class CalendarScreen extends StatefulWidget {
     required this.actorId,
     this.photosRepository,
     this.billingRepository,
+    this.templatesRepository,
     this.photoPicker,
     this.clock,
     super.key,
@@ -33,6 +35,7 @@ class CalendarScreen extends StatefulWidget {
   final String actorId;
   final PhotosRepository? photosRepository;
   final BillingRepository? billingRepository;
+  final MessageTemplatesRepository? templatesRepository;
   final PhotoPicker? photoPicker;
   final DateTime Function()? clock;
 
@@ -320,6 +323,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                             widget.schedulingRepository,
                                         billingRepository:
                                             widget.billingRepository,
+                                        templatesRepository:
+                                            widget.templatesRepository,
                                         photosRepository:
                                             widget.photosRepository,
                                         photoPicker: widget.photoPicker,

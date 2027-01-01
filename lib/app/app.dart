@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import '../modules/auth/auth.dart';
 import '../modules/billing/billing.dart';
 import '../modules/customers/customers.dart';
+import '../modules/notifications/notifications.dart';
 import '../modules/orders/orders.dart';
 import '../modules/photos/photos.dart';
 import '../modules/scheduling/scheduling.dart';
 import '../ui/auth/login_screen.dart';
 import '../ui/customers/customers_ui.dart';
 import '../ui/measurements/measurements_ui.dart';
+import '../ui/notifications/notifications_ui.dart';
 import '../ui/orders/orders_ui.dart';
 import '../ui/photos/photos_ui.dart';
 import '../ui/scheduling/scheduling_ui.dart';
@@ -24,6 +26,8 @@ class BoutiqueApp extends StatefulWidget {
     this.ordersRepository,
     this.schedulingRepository,
     this.billingRepository,
+    this.templatesRepository,
+    this.remindersRepository,
     this.photosRepository,
     this.photoPicker,
     super.key,
@@ -47,6 +51,12 @@ class BoutiqueApp extends StatefulWidget {
   /// Injectable for widget tests; defaults to [FirestoreBillingRepository].
   final BillingRepository? billingRepository;
 
+  /// Injectable for widget tests; defaults to [FirestoreMessageTemplatesRepository].
+  final MessageTemplatesRepository? templatesRepository;
+
+  /// Injectable for widget tests; defaults to [BoutiqueRemindersRepository].
+  final RemindersRepository? remindersRepository;
+
   /// Injectable for widget tests; defaults to [createDevicePhotosRepository].
   final PhotosRepository? photosRepository;
 
@@ -65,6 +75,8 @@ class _BoutiqueAppState extends State<BoutiqueApp> {
   OrdersRepository? _ordersRepository;
   SchedulingRepository? _schedulingRepository;
   BillingRepository? _billingRepository;
+  MessageTemplatesRepository? _templatesRepository;
+  RemindersRepository? _remindersRepository;
   PhotosRepository? _photosRepository;
   bool _loadingPhotosRepo = false;
 
@@ -92,6 +104,19 @@ class _BoutiqueAppState extends State<BoutiqueApp> {
           widget.billingRepository ??
           FirestoreBillingRepository(
             ordersRepository: _resolvedOrdersRepository,
+          );
+
+  MessageTemplatesRepository get _resolvedTemplatesRepository =>
+      _templatesRepository ??=
+          widget.templatesRepository ?? FirestoreMessageTemplatesRepository();
+
+  RemindersRepository get _resolvedRemindersRepository =>
+      _remindersRepository ??=
+          widget.remindersRepository ??
+          BoutiqueRemindersRepository(
+            ordersRepository: _resolvedOrdersRepository,
+            schedulingRepository: _resolvedSchedulingRepository,
+            scheduler: FileLocalNotificationScheduler(),
           );
 
   @override
@@ -134,6 +159,8 @@ class _BoutiqueAppState extends State<BoutiqueApp> {
             ordersRepository: _resolvedOrdersRepository,
             schedulingRepository: _resolvedSchedulingRepository,
             billingRepository: _resolvedBillingRepository,
+            templatesRepository: _resolvedTemplatesRepository,
+            remindersRepository: _resolvedRemindersRepository,
             photosRepository: _photosRepository,
             photoPicker: widget.photoPicker,
             onSignOut: _authRepository.signOut,
@@ -152,6 +179,8 @@ class _AuthenticatedShell extends StatefulWidget {
     required this.ordersRepository,
     required this.schedulingRepository,
     required this.billingRepository,
+    required this.templatesRepository,
+    required this.remindersRepository,
     required this.photosRepository,
     required this.onSignOut,
     this.photoPicker,
@@ -163,6 +192,8 @@ class _AuthenticatedShell extends StatefulWidget {
   final OrdersRepository ordersRepository;
   final SchedulingRepository schedulingRepository;
   final BillingRepository billingRepository;
+  final MessageTemplatesRepository templatesRepository;
+  final RemindersRepository remindersRepository;
   final PhotosRepository? photosRepository;
   final PhotoPicker? photoPicker;
   final Future<void> Function() onSignOut;
@@ -193,6 +224,7 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
           measurementsRepository: widget.measurementsRepository,
           schedulingRepository: widget.schedulingRepository,
           billingRepository: widget.billingRepository,
+          templatesRepository: widget.templatesRepository,
           photosRepository: widget.photosRepository,
           photoPicker: widget.photoPicker,
           actorId: widget.user.email,
@@ -213,6 +245,7 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
           customersRepository: widget.customersRepository,
           measurementsRepository: widget.measurementsRepository,
           billingRepository: widget.billingRepository,
+          templatesRepository: widget.templatesRepository,
           photosRepository: widget.photosRepository,
           photoPicker: widget.photoPicker,
           actorId: widget.user.email,
@@ -224,6 +257,8 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
           ordersRepository: widget.ordersRepository,
           schedulingRepository: widget.schedulingRepository,
           billingRepository: widget.billingRepository,
+          templatesRepository: widget.templatesRepository,
+          remindersRepository: widget.remindersRepository,
           photosRepository: widget.photosRepository,
           photoPicker: widget.photoPicker,
           signingOut: _signingOut,
@@ -269,6 +304,8 @@ class _MoreTab extends StatelessWidget {
     required this.ordersRepository,
     required this.schedulingRepository,
     required this.billingRepository,
+    required this.templatesRepository,
+    required this.remindersRepository,
     required this.photosRepository,
     required this.signingOut,
     required this.onSignOut,
@@ -281,6 +318,8 @@ class _MoreTab extends StatelessWidget {
   final OrdersRepository ordersRepository;
   final SchedulingRepository schedulingRepository;
   final BillingRepository billingRepository;
+  final MessageTemplatesRepository templatesRepository;
+  final RemindersRepository remindersRepository;
   final PhotosRepository? photosRepository;
   final PhotoPicker? photoPicker;
   final bool signingOut;
@@ -363,6 +402,7 @@ class _MoreTab extends StatelessWidget {
                   customersRepository: customersRepository,
                   measurementsRepository: measurementsRepository,
                   billingRepository: billingRepository,
+                  templatesRepository: templatesRepository,
                   photosRepository: photosRepository,
                   photoPicker: photoPicker,
                   actorId: user.email,
@@ -512,6 +552,46 @@ class _MoreTab extends StatelessWidget {
               ),
             );
           },
+        ),
+        const SizedBox(height: EniRemSpacing.md),
+        EniRemCard(
+          onTap: () {
+            Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (BuildContext context) => RemindersAndTemplatesScreen(
+                  schedulingRepository: schedulingRepository,
+                  remindersRepository: remindersRepository,
+                  templatesRepository: templatesRepository,
+                  actorId: user.email,
+                ),
+              ),
+            );
+          },
+          child: const Row(
+            children: <Widget>[
+              Icon(
+                Icons.notifications_none_rounded,
+                color: EniRemColors.primary,
+              ),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Reminders & messages',
+                      style: EniRemTypography.bodyStrong,
+                    ),
+                    Text(
+                      'Reminder time and WhatsApp templates',
+                      style: EniRemTypography.secondary,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: EniRemColors.inkMuted),
+            ],
+          ),
         ),
       ],
     );

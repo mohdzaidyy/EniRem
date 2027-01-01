@@ -6,6 +6,7 @@ import 'package:enirem/app/theme.dart';
 import 'package:enirem/modules/auth/auth.dart';
 import 'package:enirem/modules/billing/billing.dart';
 import 'package:enirem/modules/customers/customers.dart';
+import 'package:enirem/modules/notifications/notifications.dart';
 import 'package:enirem/modules/orders/orders.dart';
 import 'package:enirem/modules/photos/photos.dart';
 import 'package:enirem/modules/scheduling/scheduling.dart';
@@ -77,6 +78,12 @@ void main() {
     final InMemoryBillingRepository billing = InMemoryBillingRepository(
       ordersRepository: orders,
     );
+    final InMemoryMessageTemplatesRepository templates =
+        InMemoryMessageTemplatesRepository();
+    final BoutiqueRemindersRepository reminders = BoutiqueRemindersRepository(
+      ordersRepository: orders,
+      schedulingRepository: scheduling,
+    );
     final PhotoUploadService photos = _testPhotos();
     addTearDown(repo.dispose);
     addTearDown(customers.dispose);
@@ -84,6 +91,8 @@ void main() {
     addTearDown(orders.dispose);
     addTearDown(scheduling.dispose);
     addTearDown(billing.dispose);
+    addTearDown(templates.dispose);
+    addTearDown(reminders.dispose);
     addTearDown(photos.dispose);
 
     await tester.pumpWidget(
@@ -94,6 +103,8 @@ void main() {
         ordersRepository: orders,
         schedulingRepository: scheduling,
         billingRepository: billing,
+        templatesRepository: templates,
+        remindersRepository: reminders,
         photosRepository: photos,
       ),
     );
@@ -134,6 +145,12 @@ void main() {
     final InMemoryBillingRepository billing = InMemoryBillingRepository(
       ordersRepository: orders,
     );
+    final InMemoryMessageTemplatesRepository templates =
+        InMemoryMessageTemplatesRepository();
+    final BoutiqueRemindersRepository reminders = BoutiqueRemindersRepository(
+      ordersRepository: orders,
+      schedulingRepository: scheduling,
+    );
     final PhotoUploadService photos = _testPhotos();
     addTearDown(repo.dispose);
     addTearDown(customers.dispose);
@@ -141,6 +158,8 @@ void main() {
     addTearDown(orders.dispose);
     addTearDown(scheduling.dispose);
     addTearDown(billing.dispose);
+    addTearDown(templates.dispose);
+    addTearDown(reminders.dispose);
     addTearDown(photos.dispose);
 
     await tester.pumpWidget(
@@ -153,6 +172,8 @@ void main() {
           ordersRepository: orders,
           schedulingRepository: scheduling,
           billingRepository: billing,
+          templatesRepository: templates,
+          remindersRepository: reminders,
           photosRepository: photos,
         ),
       ),
@@ -180,6 +201,12 @@ void main() {
     final InMemoryBillingRepository billing = InMemoryBillingRepository(
       ordersRepository: orders,
     );
+    final InMemoryMessageTemplatesRepository templates =
+        InMemoryMessageTemplatesRepository();
+    final BoutiqueRemindersRepository reminders = BoutiqueRemindersRepository(
+      ordersRepository: orders,
+      schedulingRepository: scheduling,
+    );
     final PhotoUploadService photos = _testPhotos();
     addTearDown(repo.dispose);
     addTearDown(customers.dispose);
@@ -187,6 +214,8 @@ void main() {
     addTearDown(orders.dispose);
     addTearDown(scheduling.dispose);
     addTearDown(billing.dispose);
+    addTearDown(templates.dispose);
+    addTearDown(reminders.dispose);
     addTearDown(photos.dispose);
 
     await tester.pumpWidget(
@@ -197,6 +226,8 @@ void main() {
         ordersRepository: orders,
         schedulingRepository: scheduling,
         billingRepository: billing,
+        templatesRepository: templates,
+        remindersRepository: reminders,
         photosRepository: photos,
       ),
     );

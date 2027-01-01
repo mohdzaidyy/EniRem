@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme.dart';
 import '../../modules/billing/billing.dart';
 import '../../modules/customers/customers.dart';
+import '../../modules/notifications/notifications.dart';
 import '../../modules/orders/orders.dart';
 import '../../modules/photos/photos.dart';
 import '../photos/photos_ui.dart';
@@ -18,6 +19,7 @@ class HistoryScreen extends StatefulWidget {
     required this.actorId,
     this.photosRepository,
     this.billingRepository,
+    this.templatesRepository,
     this.photoPicker,
     super.key,
   });
@@ -28,6 +30,7 @@ class HistoryScreen extends StatefulWidget {
   final String actorId;
   final PhotosRepository? photosRepository;
   final BillingRepository? billingRepository;
+  final MessageTemplatesRepository? templatesRepository;
   final PhotoPicker? photoPicker;
 
   @override
@@ -191,6 +194,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                               widget.measurementsRepository,
                                           billingRepository:
                                               widget.billingRepository,
+                                          templatesRepository:
+                                              widget.templatesRepository,
                                           photosRepository:
                                               widget.photosRepository,
                                           photoPicker: widget.photoPicker,

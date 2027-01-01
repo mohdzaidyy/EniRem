@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme.dart';
 import '../../modules/billing/billing.dart';
 import '../../modules/customers/customers.dart';
+import '../../modules/notifications/notifications.dart';
 import '../../modules/orders/orders.dart';
 import '../../modules/photos/photos.dart';
 import '../../modules/scheduling/scheduling.dart';
@@ -24,6 +25,7 @@ class HomeScreen extends StatefulWidget {
     required this.actorId,
     this.schedulingRepository,
     this.billingRepository,
+    this.templatesRepository,
     this.photosRepository,
     this.photoPicker,
     this.clock,
@@ -36,6 +38,7 @@ class HomeScreen extends StatefulWidget {
   final String actorId;
   final SchedulingRepository? schedulingRepository;
   final BillingRepository? billingRepository;
+  final MessageTemplatesRepository? templatesRepository;
   final PhotosRepository? photosRepository;
   final PhotoPicker? photoPicker;
   final DateTime Function()? clock;
@@ -82,6 +85,7 @@ class _HomeScreenState extends State<HomeScreen> {
           measurementsRepository: widget.measurementsRepository,
           schedulingRepository: widget.schedulingRepository,
           billingRepository: widget.billingRepository,
+          templatesRepository: widget.templatesRepository,
           photosRepository: widget.photosRepository,
           photoPicker: widget.photoPicker,
           actorId: widget.actorId,

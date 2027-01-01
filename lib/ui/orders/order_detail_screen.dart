@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import '../../app/theme.dart';
 import '../../modules/billing/billing.dart';
 import '../../modules/customers/customers.dart';
+import '../../modules/notifications/notifications.dart';
 import '../../modules/orders/orders.dart';
 import '../../modules/photos/photos.dart';
 import '../../modules/scheduling/scheduling.dart';
 import '../billing/billing_ui.dart';
+import '../notifications/notifications_ui.dart';
 import '../photos/photos_ui.dart';
 import '../shared/shared.dart';
 import 'new_order_screen.dart';
@@ -31,6 +33,7 @@ class OrderDetailScreen extends StatefulWidget {
     required this.actorId,
     this.schedulingRepository,
     this.billingRepository,
+    this.templatesRepository,
     this.whatsAppLauncher,
     this.photosRepository,
     this.photoPicker,
@@ -46,6 +49,7 @@ class OrderDetailScreen extends StatefulWidget {
   final String actorId;
   final SchedulingRepository? schedulingRepository;
   final BillingRepository? billingRepository;
+  final MessageTemplatesRepository? templatesRepository;
   final WhatsAppLauncher? whatsAppLauncher;
   final PhotosRepository? photosRepository;
   final PhotoPicker? photoPicker;
@@ -235,6 +239,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           customer: _customer,
                           actorId: widget.actorId,
                           billingRepository: widget.billingRepository,
+                          templatesRepository: widget.templatesRepository,
                           whatsAppLauncher: widget.whatsAppLauncher,
                         ),
                       ],
@@ -507,6 +512,7 @@ class _BillSummaryCard extends StatelessWidget {
     required this.customer,
     required this.actorId,
     this.billingRepository,
+    this.templatesRepository,
     this.whatsAppLauncher,
   });
 
@@ -514,6 +520,7 @@ class _BillSummaryCard extends StatelessWidget {
   final Customer? customer;
   final String actorId;
   final BillingRepository? billingRepository;
+  final MessageTemplatesRepository? templatesRepository;
   final WhatsAppLauncher? whatsAppLauncher;
 
   @override
@@ -659,6 +666,19 @@ class _BillSummaryCard extends StatelessWidget {
                         icon: const Icon(Icons.share_outlined, size: 18),
                         label: const Text('Share receipt'),
                       ),
+                      if (templatesRepository != null)
+                        OutlinedButton.icon(
+                          onPressed: () => showSendWhatsAppDialog(
+                            context,
+                            templatesRepository: templatesRepository!,
+                            aggregate: aggregate,
+                            bill: bill,
+                            customer: customer,
+                            whatsAppLauncher: whatsAppLauncher,
+                          ),
+                          icon: const Icon(Icons.chat_outlined, size: 18),
+                          label: const Text('Message'),
+                        ),
                     ],
                   ),
                   if (payments.isNotEmpty) ...<Widget>[
