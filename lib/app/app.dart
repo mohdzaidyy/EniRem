@@ -180,10 +180,27 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
     return EniRemShell(
       selectedTab: _selectedTab,
       onTabSelected: (EniRemTab tab) => setState(() => _selectedTab = tab),
-      onNewOrder: () => showEniRemToast(
-        context,
-        message: 'New order flow arrives in T13',
-      ),
+      onNewOrder: () async {
+        final OrderAggregate? saved = await Navigator.of(context)
+            .push<OrderAggregate>(
+              MaterialPageRoute<OrderAggregate>(
+                builder: (BuildContext context) => NewOrderScreen(
+                  ordersRepository: widget.ordersRepository,
+                  customersRepository: widget.customersRepository,
+                  measurementsRepository: widget.measurementsRepository,
+                  photosRepository: widget.photosRepository,
+                  photoPicker: widget.photoPicker,
+                  actorId: widget.user.email,
+                ),
+              ),
+            );
+        if (!context.mounted || saved == null) return;
+        showEniRemToast(
+          context,
+          message: 'Order saved',
+          subtitle: '${saved.order.number} with ${saved.items.length} item(s).',
+        );
+      },
       body: body,
     );
   }
