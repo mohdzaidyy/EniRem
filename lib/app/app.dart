@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../modules/auth/auth.dart';
+import '../modules/billing/billing.dart';
 import '../modules/customers/customers.dart';
 import '../modules/orders/orders.dart';
 import '../modules/photos/photos.dart';
@@ -22,6 +23,7 @@ class BoutiqueApp extends StatefulWidget {
     this.measurementsRepository,
     this.ordersRepository,
     this.schedulingRepository,
+    this.billingRepository,
     this.photosRepository,
     this.photoPicker,
     super.key,
@@ -42,6 +44,9 @@ class BoutiqueApp extends StatefulWidget {
   /// Injectable for widget tests; defaults to [FirestoreSchedulingRepository].
   final SchedulingRepository? schedulingRepository;
 
+  /// Injectable for widget tests; defaults to [FirestoreBillingRepository].
+  final BillingRepository? billingRepository;
+
   /// Injectable for widget tests; defaults to [createDevicePhotosRepository].
   final PhotosRepository? photosRepository;
 
@@ -59,6 +64,7 @@ class _BoutiqueAppState extends State<BoutiqueApp> {
   MeasurementsRepository? _measurementsRepository;
   OrdersRepository? _ordersRepository;
   SchedulingRepository? _schedulingRepository;
+  BillingRepository? _billingRepository;
   PhotosRepository? _photosRepository;
   bool _loadingPhotosRepo = false;
 
@@ -78,6 +84,13 @@ class _BoutiqueAppState extends State<BoutiqueApp> {
       _schedulingRepository ??=
           widget.schedulingRepository ??
           FirestoreSchedulingRepository(
+            ordersRepository: _resolvedOrdersRepository,
+          );
+
+  BillingRepository get _resolvedBillingRepository =>
+      _billingRepository ??=
+          widget.billingRepository ??
+          FirestoreBillingRepository(
             ordersRepository: _resolvedOrdersRepository,
           );
 
@@ -120,6 +133,7 @@ class _BoutiqueAppState extends State<BoutiqueApp> {
             measurementsRepository: _resolvedMeasurementsRepository,
             ordersRepository: _resolvedOrdersRepository,
             schedulingRepository: _resolvedSchedulingRepository,
+            billingRepository: _resolvedBillingRepository,
             photosRepository: _photosRepository,
             photoPicker: widget.photoPicker,
             onSignOut: _authRepository.signOut,
@@ -137,6 +151,7 @@ class _AuthenticatedShell extends StatefulWidget {
     required this.measurementsRepository,
     required this.ordersRepository,
     required this.schedulingRepository,
+    required this.billingRepository,
     required this.photosRepository,
     required this.onSignOut,
     this.photoPicker,
@@ -147,6 +162,7 @@ class _AuthenticatedShell extends StatefulWidget {
   final MeasurementsRepository measurementsRepository;
   final OrdersRepository ordersRepository;
   final SchedulingRepository schedulingRepository;
+  final BillingRepository billingRepository;
   final PhotosRepository? photosRepository;
   final PhotoPicker? photoPicker;
   final Future<void> Function() onSignOut;
@@ -176,6 +192,7 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
           customersRepository: widget.customersRepository,
           measurementsRepository: widget.measurementsRepository,
           schedulingRepository: widget.schedulingRepository,
+          billingRepository: widget.billingRepository,
           photosRepository: widget.photosRepository,
           photoPicker: widget.photoPicker,
           actorId: widget.user.email,
@@ -183,6 +200,9 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
       EniRemTab.customers => CustomersListScreen(
           repository: widget.customersRepository,
           measurementsRepository: widget.measurementsRepository,
+          ordersRepository: widget.ordersRepository,
+          billingRepository: widget.billingRepository,
+          schedulingRepository: widget.schedulingRepository,
           photosRepository: widget.photosRepository,
           photoPicker: widget.photoPicker,
           actorId: widget.user.email,
@@ -192,6 +212,7 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
           ordersRepository: widget.ordersRepository,
           customersRepository: widget.customersRepository,
           measurementsRepository: widget.measurementsRepository,
+          billingRepository: widget.billingRepository,
           photosRepository: widget.photosRepository,
           photoPicker: widget.photoPicker,
           actorId: widget.user.email,
@@ -202,6 +223,7 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
           measurementsRepository: widget.measurementsRepository,
           ordersRepository: widget.ordersRepository,
           schedulingRepository: widget.schedulingRepository,
+          billingRepository: widget.billingRepository,
           photosRepository: widget.photosRepository,
           photoPicker: widget.photoPicker,
           signingOut: _signingOut,
@@ -246,6 +268,7 @@ class _MoreTab extends StatelessWidget {
     required this.measurementsRepository,
     required this.ordersRepository,
     required this.schedulingRepository,
+    required this.billingRepository,
     required this.photosRepository,
     required this.signingOut,
     required this.onSignOut,
@@ -257,6 +280,7 @@ class _MoreTab extends StatelessWidget {
   final MeasurementsRepository measurementsRepository;
   final OrdersRepository ordersRepository;
   final SchedulingRepository schedulingRepository;
+  final BillingRepository billingRepository;
   final PhotosRepository? photosRepository;
   final PhotoPicker? photoPicker;
   final bool signingOut;
@@ -338,6 +362,7 @@ class _MoreTab extends StatelessWidget {
                   ordersRepository: ordersRepository,
                   customersRepository: customersRepository,
                   measurementsRepository: measurementsRepository,
+                  billingRepository: billingRepository,
                   photosRepository: photosRepository,
                   photoPicker: photoPicker,
                   actorId: user.email,

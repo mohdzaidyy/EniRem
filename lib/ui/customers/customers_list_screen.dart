@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import '../../modules/billing/billing.dart';
 import '../../modules/customers/customers.dart';
+import '../../modules/orders/orders.dart';
 import '../../modules/photos/photos.dart';
+import '../../modules/scheduling/scheduling.dart';
 import '../photos/photos_ui.dart';
 import '../shared/shared.dart';
 import 'customer_detail_screen.dart';
@@ -14,6 +17,9 @@ class CustomersListScreen extends StatefulWidget {
     required this.repository,
     required this.actorId,
     this.measurementsRepository,
+    this.ordersRepository,
+    this.billingRepository,
+    this.schedulingRepository,
     this.photosRepository,
     this.photoPicker,
     super.key,
@@ -22,6 +28,9 @@ class CustomersListScreen extends StatefulWidget {
   final CustomersRepository repository;
   final String actorId;
   final MeasurementsRepository? measurementsRepository;
+  final OrdersRepository? ordersRepository;
+  final BillingRepository? billingRepository;
+  final SchedulingRepository? schedulingRepository;
   final PhotosRepository? photosRepository;
   final PhotoPicker? photoPicker;
 
@@ -69,6 +78,9 @@ class _CustomersListScreenState extends State<CustomersListScreen> {
           customerId: customer.id,
           initialCustomer: customer,
           measurementsRepository: widget.measurementsRepository,
+          ordersRepository: widget.ordersRepository,
+          billingRepository: widget.billingRepository,
+          schedulingRepository: widget.schedulingRepository,
           photosRepository: widget.photosRepository,
           photoPicker: widget.photoPicker,
         ),

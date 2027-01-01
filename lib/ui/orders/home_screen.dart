@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import '../../modules/billing/billing.dart';
 import '../../modules/customers/customers.dart';
 import '../../modules/orders/orders.dart';
 import '../../modules/photos/photos.dart';
@@ -22,6 +23,7 @@ class HomeScreen extends StatefulWidget {
     required this.measurementsRepository,
     required this.actorId,
     this.schedulingRepository,
+    this.billingRepository,
     this.photosRepository,
     this.photoPicker,
     this.clock,
@@ -33,6 +35,7 @@ class HomeScreen extends StatefulWidget {
   final MeasurementsRepository measurementsRepository;
   final String actorId;
   final SchedulingRepository? schedulingRepository;
+  final BillingRepository? billingRepository;
   final PhotosRepository? photosRepository;
   final PhotoPicker? photoPicker;
   final DateTime Function()? clock;
@@ -78,6 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
           customersRepository: widget.customersRepository,
           measurementsRepository: widget.measurementsRepository,
           schedulingRepository: widget.schedulingRepository,
+          billingRepository: widget.billingRepository,
           photosRepository: widget.photosRepository,
           photoPicker: widget.photoPicker,
           actorId: widget.actorId,

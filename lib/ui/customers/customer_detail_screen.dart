@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import '../../modules/billing/billing.dart';
 import '../../modules/customers/customers.dart';
+import '../../modules/orders/orders.dart';
 import '../../modules/photos/photos.dart';
+import '../../modules/scheduling/scheduling.dart';
 import '../measurements/measurements_ui.dart';
+import '../orders/order_detail_screen.dart';
 import '../photos/photos_ui.dart';
 import '../shared/shared.dart';
 import 'customer_form_screen.dart';
@@ -17,6 +21,9 @@ class CustomerDetailScreen extends StatefulWidget {
     required this.customerId,
     this.initialCustomer,
     this.measurementsRepository,
+    this.ordersRepository,
+    this.billingRepository,
+    this.schedulingRepository,
     this.photosRepository,
     this.photoPicker,
     super.key,
@@ -27,6 +34,9 @@ class CustomerDetailScreen extends StatefulWidget {
   final String customerId;
   final Customer? initialCustomer;
   final MeasurementsRepository? measurementsRepository;
+  final OrdersRepository? ordersRepository;
+  final BillingRepository? billingRepository;
+  final SchedulingRepository? schedulingRepository;
   final PhotosRepository? photosRepository;
   final PhotoPicker? photoPicker;
 
@@ -340,11 +350,16 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                       style: EniRemTypography.sectionTitle,
                     ),
                     const SizedBox(height: EniRemSpacing.sm),
-                    const EniRemCard(
-                      child: Text(
-                        'Current orders, past orders, and balance arrive in T14 and T18.',
-                        style: EniRemTypography.secondary,
-                      ),
+                    _CustomerOrdersAndBalanceSection(
+                      customer: customer,
+                      customersRepository: widget.repository,
+                      measurementsRepository: widget.measurementsRepository,
+                      ordersRepository: widget.ordersRepository,
+                      billingRepository: widget.billingRepository,
+                      schedulingRepository: widget.schedulingRepository,
+                      photosRepository: widget.photosRepository,
+                      photoPicker: widget.photoPicker,
+                      actorId: widget.actorId,
                     ),
                     const SizedBox(height: EniRemSpacing.lg),
                     EniRemSecondaryButton(
@@ -527,6 +542,184 @@ class _InfoRow extends StatelessWidget {
               Text(value, style: EniRemTypography.body),
             ],
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CustomerOrdersAndBalanceSection extends StatelessWidget {
+  const _CustomerOrdersAndBalanceSection({
+    required this.customer,
+    required this.customersRepository,
+    required this.actorId,
+    this.measurementsRepository,
+    this.ordersRepository,
+    this.billingRepository,
+    this.schedulingRepository,
+    this.photosRepository,
+    this.photoPicker,
+  });
+
+  final Customer customer;
+  final CustomersRepository customersRepository;
+  final String actorId;
+  final MeasurementsRepository? measurementsRepository;
+  final OrdersRepository? ordersRepository;
+  final BillingRepository? billingRepository;
+  final SchedulingRepository? schedulingRepository;
+  final PhotosRepository? photosRepository;
+  final PhotoPicker? photoPicker;
+
+  @override
+  Widget build(BuildContext context) {
+    final OrdersRepository? ordersRepo = ordersRepository;
+    final BillingRepository? billingRepo = billingRepository;
+    if (ordersRepo == null) {
+      return const EniRemCard(
+        child: Text(
+          'No orders loaded.',
+          style: EniRemTypography.secondary,
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        if (billingRepo != null)
+          StreamBuilder<int>(
+            stream: billingRepo.watchCustomerBalance(customer.id),
+            initialData: 0,
+            builder: (BuildContext context, AsyncSnapshot<int> balSnap) {
+              final int bal = balSnap.data ?? 0;
+              final String label = bal < 0
+                  ? 'Refund due'
+                  : bal == 0
+                  ? 'Settled'
+                  : 'Balance due';
+              final String amountText = bal < 0 ? '₹${-bal}' : '₹$bal';
+              final Color color = bal < 0
+                  ? EniRemColors.warning
+                  : bal == 0
+                  ? EniRemColors.success
+                  : EniRemColors.danger;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: EniRemSpacing.sm),
+                child: EniRemCard(
+                  padding: const EdgeInsets.all(EniRemSpacing.md),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: <Widget>[
+                      Text(
+                        label,
+                        style: EniRemTypography.bodyStrong.copyWith(color: color),
+                      ),
+                      Text(
+                        amountText,
+                        style: EniRemTypography.money.copyWith(color: color),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        StreamBuilder<List<OrderAggregate>>(
+          stream: ordersRepo.watchPendingOrders(),
+          builder: (
+            BuildContext context,
+            AsyncSnapshot<List<OrderAggregate>> pendingSnap,
+          ) {
+            return StreamBuilder<List<OrderAggregate>>(
+              stream: ordersRepo.watchHistoryOrders(),
+              builder: (
+                BuildContext context,
+                AsyncSnapshot<List<OrderAggregate>> historySnap,
+              ) {
+                final List<OrderAggregate> all = <OrderAggregate>[
+                  ...?pendingSnap.data,
+                  ...?historySnap.data,
+                ]
+                    .where(
+                      (OrderAggregate agg) => agg.order.customerId == customer.id,
+                    )
+                    .toList();
+
+                if (all.isEmpty) {
+                  return const EniRemCard(
+                    child: Text(
+                      'No orders yet for this customer.',
+                      style: EniRemTypography.secondary,
+                    ),
+                  );
+                }
+
+                return Column(
+                  children: all.map((OrderAggregate agg) {
+                    final bool pending = isOrderPending(agg.items);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: EniRemSpacing.sm),
+                      child: EniRemCard(
+                        onTap: measurementsRepository == null
+                            ? null
+                            : () {
+                                Navigator.of(context).push<void>(
+                                  MaterialPageRoute<void>(
+                                    builder: (BuildContext context) =>
+                                        OrderDetailScreen(
+                                          orderId: agg.order.id,
+                                          ordersRepository: ordersRepo,
+                                          customersRepository:
+                                              customersRepository,
+                                          measurementsRepository:
+                                              measurementsRepository!,
+                                          schedulingRepository:
+                                              schedulingRepository,
+                                          billingRepository: billingRepo,
+                                          photosRepository: photosRepository,
+                                          photoPicker: photoPicker,
+                                          actorId: actorId,
+                                          initialOrder: agg,
+                                          initialCustomer: customer,
+                                        ),
+                                  ),
+                                );
+                              },
+                        child: Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    agg.order.number,
+                                    style: EniRemTypography.bodyStrong,
+                                  ),
+                                  Text(
+                                    '${agg.items.length} '
+                                    '${agg.items.length == 1 ? 'item' : 'items'}'
+                                    ' · ₹${orderTotal(agg)}',
+                                    style: EniRemTypography.secondary,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            EniRemStatusChip(
+                              label: pending ? 'Pending' : 'Closed',
+                              tone: pending
+                                  ? EniRemStatusTone.primary
+                                  : EniRemStatusTone.neutral,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                );
+              },
+            );
+          },
         ),
       ],
     );

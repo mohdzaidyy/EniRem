@@ -3,8 +3,8 @@
 Ledger for every agent or developer. Keep it short and true.
 
 ## Now
-- **Stage:** T17 complete (Billing data — totals, payments, refunds, voiding, customer balance; 89/89 tests green)
-- **Next ticket:** T18 (Billing and receipt screens)
+- **Stage:** T18 complete (Billing and receipt screens — payments, refunds, voiding, delivery balance warning, WhatsApp receipt sharing; 91/91 tests green)
+- **Next ticket:** T19 (Reminders and message data)
 - **In progress:** none
 - **Blockers:** none
 
@@ -43,7 +43,7 @@ Ledger for every agent or developer. Keep it short and true.
 - [x] T15 Scheduling data
 - [x] T16 Calendar and date warnings
 - [x] T17 Billing data
-- [ ] T18 Billing and receipt screens
+- [x] T18 Billing and receipt screens
 - [ ] T19 Reminders and message data
 - [ ] T20 Reminder and WhatsApp screens
 - [ ] T21 Release
@@ -76,6 +76,7 @@ Ledger for every agent or developer. Keep it short and true.
 ## Session log
 | Date | Tasks | What changed, what's left, gotchas |
 |---|---|---|
+| 2027-01-01 | T18 Billing and receipt screens | Added `url_launcher` and built `lib/ui/billing/` (`billing_ui.dart`, `billing_dialogs.dart`, `receipt_formatter.dart`) with payment/refund entry (`Cash`/`UPI`), receipt preview with Clipboard copy + WhatsApp sharing (`https://wa.me/...`). Updated `OrderDetailScreen` with live bill breakdown, payment history + voiding, and balance-due confirmation dialog on `Delivered`. Updated `CustomerDetailScreen` with live customer balance and tappable order list, and wired `BillingRepository` into `lib/app/app.dart`, `HomeScreen`, `HistoryScreen`, `CalendarScreen`, and `CustomersListScreen`. Added `test/ui/billing/billing_ui_test.dart` and updated `app_test.dart` & `login_screen_test.dart`. `scripts/check.ps1` passes (0 issues, 91/91 tests). Ready for T19 (Reminders and message data). |
 | 2027-01-01 | T17 Billing data | Implemented `lib/modules/billing/` (`billing.dart`, `billing_models.dart`, `billing_rules.dart`, `in_memory_billing_repository.dart`, `firestore_billing_repository.dart`) with `Payment` (`Cash`/`UPI`, negative = refund, `voided`), `OrderBillSummary` (non-cancelled items + their purchases + extra charges - discount, balance, refund due), `computeCustomerBalance`, and non-blocking offline Firestore writes. Added `test/modules/billing/billing_test.dart`. `scripts/check.ps1` passes (0 issues, 89/89 tests). Ready for T18 (Billing and receipt screens). |
 | 2027-01-01 | T16 Calendar and date warnings | Built `lib/ui/scheduling/calendar_screen.dart` & `scheduling_ui.dart` (month view with Holiday/Reserved/load indicators, selected-day load summary, Holiday/Reserved mark/clear dialog, deliveries list, and daily suit limit dialog). Updated `OrderItemEditorScreen` & `NewOrderScreen` to show day load, due items, 5th+ suit warning, and Holiday/Reserved note while allowing save (and blocking past dates for new items). Wired `CalendarScreen`, `SchedulingRepository`, and `Daily suit limit` setting into `lib/app/app.dart`, `home_screen.dart`, and `order_detail_screen.dart`. Added `test/ui/scheduling/calendar_and_date_warnings_test.dart` and updated `app_test.dart` & `login_screen_test.dart`. `scripts/check.ps1` passes (0 issues, 85/85 tests). Ready for T17 (Billing data). |
 | 2027-01-01 | T15 Scheduling data | Implemented `lib/modules/scheduling/` (`scheduling.dart`, `scheduling_models.dart`, `scheduling_rules.dart`, `in_memory_scheduling_repository.dart`, `firestore_scheduling_repository.dart`). Computes day load (`orderCount`, `itemCount`, `suitCount` excluding `Cancelled` and non-suit/alteration items while keeping `Delivered` items counted), evaluates delivery dates (warns on 5th+ suit and Holiday/Reserved note while allowing save; rejects past dates for new items), and queues Firestore writes without blocking offline. Added `test/modules/scheduling/scheduling_test.dart`. `scripts/check.ps1` passes (0 issues, 82/82 tests). Ready for T16 (Calendar and date warnings UI). |

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import '../../modules/billing/billing.dart';
 import '../../modules/customers/customers.dart';
 import '../../modules/orders/orders.dart';
 import '../../modules/photos/photos.dart';
 import '../../modules/scheduling/scheduling.dart';
+import '../billing/billing_ui.dart';
 import '../photos/photos_ui.dart';
 import '../shared/shared.dart';
 import 'new_order_screen.dart';
@@ -28,6 +30,8 @@ class OrderDetailScreen extends StatefulWidget {
     required this.measurementsRepository,
     required this.actorId,
     this.schedulingRepository,
+    this.billingRepository,
+    this.whatsAppLauncher,
     this.photosRepository,
     this.photoPicker,
     this.initialOrder,
@@ -41,6 +45,8 @@ class OrderDetailScreen extends StatefulWidget {
   final MeasurementsRepository measurementsRepository;
   final String actorId;
   final SchedulingRepository? schedulingRepository;
+  final BillingRepository? billingRepository;
+  final WhatsAppLauncher? whatsAppLauncher;
   final PhotosRepository? photosRepository;
   final PhotoPicker? photoPicker;
   final OrderAggregate? initialOrder;
@@ -99,6 +105,38 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   Future<void> _setStatus(OrderItem item, OrderItemStatus status) async {
     if (item.status == status) return;
+    if (status == OrderItemStatus.delivered &&
+        widget.billingRepository != null) {
+      final OrderBillSummary bill = await widget.billingRepository!.getOrderBill(
+        widget.orderId,
+      );
+      if (!mounted) return;
+      if (shouldWarnBalanceOnDelivery(bill)) {
+        final bool? proceed = await showDialog<bool>(
+          context: context,
+          builder: (BuildContext dialogContext) {
+            return AlertDialog(
+              title: Text('Balance due: ₹${bill.balance}'),
+              content: Text(
+                'This order still has an unpaid balance of ₹${bill.balance}. '
+                'Mark ${item.garmentName} as Delivered anyway?',
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: const Text('Deliver anyway'),
+                ),
+              ],
+            );
+          },
+        );
+        if (proceed != true || !mounted) return;
+      }
+    }
     await widget.ordersRepository.setStatus(
       itemId: item.id,
       status: status,
@@ -192,7 +230,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ),
                         ),
                         const SizedBox(height: EniRemSpacing.sm),
-                        _BillSummaryCard(aggregate: aggregate),
+                        _BillSummaryCard(
+                          aggregate: aggregate,
+                          customer: _customer,
+                          actorId: widget.actorId,
+                          billingRepository: widget.billingRepository,
+                          whatsAppLauncher: widget.whatsAppLauncher,
+                        ),
                       ],
                     ),
             ),
@@ -458,61 +502,246 @@ class _DetailLine extends StatelessWidget {
 }
 
 class _BillSummaryCard extends StatelessWidget {
-  const _BillSummaryCard({required this.aggregate});
+  const _BillSummaryCard({
+    required this.aggregate,
+    required this.customer,
+    required this.actorId,
+    this.billingRepository,
+    this.whatsAppLauncher,
+  });
 
   final OrderAggregate aggregate;
+  final Customer? customer;
+  final String actorId;
+  final BillingRepository? billingRepository;
+  final WhatsAppLauncher? whatsAppLauncher;
 
   @override
   Widget build(BuildContext context) {
-    final int total = orderTotal(aggregate);
-
-    return EniRemCard(
-      padding: const EdgeInsets.all(EniRemSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          const Text('Bill', style: EniRemTypography.sectionTitle),
-          const SizedBox(height: EniRemSpacing.sm),
-          if (aggregate.order.extraCharges.isNotEmpty) ...<Widget>[
-            ...aggregate.order.extraCharges.map(
-              (ExtraCharge c) => Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: <Widget>[
-                    Text(c.label, style: EniRemTypography.secondary),
-                    Text('₹${c.amount}', style: EniRemTypography.secondaryStrong),
-                  ],
-                ),
-              ),
-            ),
-          ],
-          if (aggregate.order.discount > 0)
+    final BillingRepository? billing = billingRepository;
+    if (billing == null) {
+      final int total = orderTotal(aggregate);
+      return EniRemCard(
+        padding: const EdgeInsets.all(EniRemSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Text('Bill', style: EniRemTypography.sectionTitle),
+            const SizedBox(height: EniRemSpacing.sm),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
-                const Text('Discount', style: EniRemTypography.secondary),
-                Text(
-                  '-₹${aggregate.order.discount}',
-                  style: EniRemTypography.secondaryStrong,
-                ),
+                const Text('Total', style: EniRemTypography.bodyStrong),
+                Text('₹$total', style: EniRemTypography.money),
               ],
             ),
-          const SizedBox(height: EniRemSpacing.sm),
-          const Divider(),
-          const SizedBox(height: EniRemSpacing.sm),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[
-              const Text('Total', style: EniRemTypography.bodyStrong),
-              Text('₹$total', style: EniRemTypography.money),
-            ],
-          ),
-          const SizedBox(height: EniRemSpacing.xs),
-          const Text(
-            'Payments, balance, and receipt sharing arrive in T18.',
-            style: EniRemTypography.secondary,
-          ),
+          ],
+        ),
+      );
+    }
+
+    return StreamBuilder<OrderBillSummary?>(
+      stream: billing.watchOrderBill(aggregate.order.id),
+      initialData: computeOrderBill(aggregate, const <Payment>[]),
+      builder: (
+        BuildContext context,
+        AsyncSnapshot<OrderBillSummary?> billSnap,
+      ) {
+        final OrderBillSummary bill =
+            billSnap.data ?? computeOrderBill(aggregate, const <Payment>[]);
+
+        return StreamBuilder<List<Payment>>(
+          stream: billing.watchPaymentsForOrder(aggregate.order.id),
+          initialData: const <Payment>[],
+          builder: (
+            BuildContext context,
+            AsyncSnapshot<List<Payment>> paymentsSnap,
+          ) {
+            final List<Payment> payments =
+                paymentsSnap.data ?? const <Payment>[];
+
+            final String balanceLabel = bill.isRefundDue
+                ? 'Refund due'
+                : bill.isSettled
+                ? 'Balance'
+                : 'Balance due';
+            final String balanceAmount = bill.isRefundDue
+                ? '₹${bill.refundDueAmount}'
+                : '₹${bill.balance}';
+            final Color balanceColor = bill.isRefundDue
+                ? EniRemColors.warning
+                : bill.isSettled
+                ? EniRemColors.success
+                : EniRemColors.danger;
+
+            return EniRemCard(
+              padding: const EdgeInsets.all(EniRemSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Text('Bill', style: EniRemTypography.sectionTitle),
+                  const SizedBox(height: EniRemSpacing.sm),
+                  _BillLine(label: 'Items', value: '₹${bill.itemsTotal}'),
+                  if (bill.purchasesTotal > 0)
+                    _BillLine(
+                      label: 'Purchases',
+                      value: '₹${bill.purchasesTotal}',
+                    ),
+                  for (final ExtraCharge c in aggregate.order.extraCharges)
+                    _BillLine(label: c.label, value: '₹${c.amount}'),
+                  if (bill.discount > 0)
+                    _BillLine(label: 'Discount', value: '-₹${bill.discount}'),
+                  const SizedBox(height: EniRemSpacing.xs),
+                  const Divider(),
+                  const SizedBox(height: EniRemSpacing.xs),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: <Widget>[
+                      const Text('Total', style: EniRemTypography.bodyStrong),
+                      Text('₹${bill.total}', style: EniRemTypography.money),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  _BillLine(label: 'Paid', value: '₹${bill.paidTotal}'),
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: <Widget>[
+                      Text(
+                        balanceLabel,
+                        style: EniRemTypography.bodyStrong.copyWith(
+                          color: balanceColor,
+                        ),
+                      ),
+                      Text(
+                        balanceAmount,
+                        style: EniRemTypography.money.copyWith(
+                          color: balanceColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: EniRemSpacing.md),
+                  Wrap(
+                    spacing: EniRemSpacing.sm,
+                    runSpacing: EniRemSpacing.sm,
+                    children: <Widget>[
+                      FilledButton.icon(
+                        onPressed: () async {
+                          final Payment? saved = await showRecordPaymentDialog(
+                            context,
+                            billingRepository: billing,
+                            orderId: aggregate.order.id,
+                            actorId: actorId,
+                            initialRefund: bill.isRefundDue,
+                          );
+                          if (!context.mounted || saved == null) return;
+                          showEniRemToast(
+                            context,
+                            message: saved.isRefund
+                                ? 'Refund recorded'
+                                : 'Payment recorded',
+                            subtitle:
+                                '₹${saved.amount.abs()} (${saved.mode.label})',
+                          );
+                        },
+                        icon: const Icon(Icons.payments_outlined, size: 18),
+                        label: const Text('Add payment'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => showReceiptPreviewDialog(
+                          context,
+                          aggregate: aggregate,
+                          bill: bill,
+                          customer: customer,
+                          whatsAppLauncher: whatsAppLauncher,
+                        ),
+                        icon: const Icon(Icons.share_outlined, size: 18),
+                        label: const Text('Share receipt'),
+                      ),
+                    ],
+                  ),
+                  if (payments.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: EniRemSpacing.md),
+                    const Text(
+                      'Payments',
+                      style: EniRemTypography.bodyStrong,
+                    ),
+                    const SizedBox(height: EniRemSpacing.xs),
+                    for (final Payment p in payments)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(
+                                '${p.isRefund ? 'Refund' : 'Payment'} · '
+                                '${p.mode.label} · ${_formatDate(p.date)}',
+                                style: EniRemTypography.secondary.copyWith(
+                                  decoration: p.voided
+                                      ? TextDecoration.lineThrough
+                                      : null,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${p.isRefund ? '-' : ''}₹${p.amount.abs()}',
+                              style: EniRemTypography.secondaryStrong.copyWith(
+                                decoration: p.voided
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            if (p.voided)
+                              const EniRemStatusChip(
+                                label: 'Voided',
+                                tone: EniRemStatusTone.neutral,
+                              )
+                            else
+                              TextButton(
+                                onPressed: () async {
+                                  await billing.voidPayment(
+                                    p.id,
+                                    actorId: actorId,
+                                  );
+                                  if (!context.mounted) return;
+                                  showEniRemToast(
+                                    context,
+                                    message: 'Payment voided',
+                                  );
+                                },
+                                child: const Text('Void'),
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _BillLine extends StatelessWidget {
+  const _BillLine({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: <Widget>[
+          Text(label, style: EniRemTypography.secondary),
+          Text(value, style: EniRemTypography.secondaryStrong),
         ],
       ),
     );

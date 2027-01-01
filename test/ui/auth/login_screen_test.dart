@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:enirem/app/app.dart';
 import 'package:enirem/modules/auth/auth.dart';
+import 'package:enirem/modules/billing/billing.dart';
 import 'package:enirem/modules/customers/customers.dart';
 import 'package:enirem/modules/orders/orders.dart';
 import 'package:enirem/modules/photos/photos.dart';
@@ -97,12 +98,16 @@ void main() {
       final InMemoryOrdersRepository orders = InMemoryOrdersRepository();
       final InMemorySchedulingRepository scheduling =
           InMemorySchedulingRepository(ordersRepository: orders);
+      final InMemoryBillingRepository billing = InMemoryBillingRepository(
+        ordersRepository: orders,
+      );
       final PhotoUploadService photos = _testPhotos();
       addTearDown(repo.dispose);
       addTearDown(customers.dispose);
       addTearDown(measurements.dispose);
       addTearDown(orders.dispose);
       addTearDown(scheduling.dispose);
+      addTearDown(billing.dispose);
       addTearDown(photos.dispose);
 
       await tester.pumpWidget(
@@ -113,6 +118,7 @@ void main() {
           measurementsRepository: measurements,
           ordersRepository: orders,
           schedulingRepository: scheduling,
+          billingRepository: billing,
           photosRepository: photos,
         ),
       );
@@ -151,12 +157,16 @@ void main() {
     final InMemoryOrdersRepository orders = InMemoryOrdersRepository();
     final InMemorySchedulingRepository scheduling =
         InMemorySchedulingRepository(ordersRepository: orders);
+    final InMemoryBillingRepository billing = InMemoryBillingRepository(
+      ordersRepository: orders,
+    );
     final PhotoUploadService photos = _testPhotos();
     addTearDown(repo.dispose);
     addTearDown(customers.dispose);
     addTearDown(measurements.dispose);
     addTearDown(orders.dispose);
     addTearDown(scheduling.dispose);
+    addTearDown(billing.dispose);
     addTearDown(photos.dispose);
 
     await tester.pumpWidget(
@@ -166,6 +176,7 @@ void main() {
         measurementsRepository: measurements,
         ordersRepository: orders,
         schedulingRepository: scheduling,
+        billingRepository: billing,
         photosRepository: photos,
       ),
     );
