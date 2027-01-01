@@ -414,4 +414,123 @@ void main() {
       expect(errors.single.toString(), contains('permission-denied'));
     });
   });
+
+  group('Home buckets & totals', () {
+    test('sorts Pending nearest date first, puts yesterday in Overdue, and computes orderTotal', () {
+      final DateTime today = DateTime(2027, 1, 10);
+      OrderItem makeItem({
+        required String id,
+        required String orderId,
+        required DateTime due,
+        OrderItemStatus status = OrderItemStatus.booked,
+        int price = 1000,
+      }) => OrderItem(
+        id: id,
+        orderId: orderId,
+        garmentId: 'g1',
+        garmentName: 'Suit',
+        profileId: 'p1',
+        workType: WorkType.fresh,
+        price: price,
+        deliveryDate: due,
+        status: status,
+        createdAt: today.toUtc(),
+        createdBy: 'reema',
+        updatedAt: today.toUtc(),
+      );
+
+      final OrderAggregate aggLater = OrderAggregate(
+        order: Order(
+          id: 'o-late',
+          number: 'RM-0001',
+          customerId: 'c1',
+          orderDate: today.toUtc(),
+          createdAt: today.toUtc(),
+          createdBy: 'reema',
+          updatedAt: today.toUtc(),
+        ),
+        items: <OrderItem>[
+          makeItem(
+            id: 'i-late',
+            orderId: 'o-late',
+            due: today.add(const Duration(days: 4)),
+          ),
+        ],
+        purchases: const <Purchase>[],
+      );
+
+      final OrderAggregate aggToday = OrderAggregate(
+        order: Order(
+          id: 'o-today',
+          number: 'RM-0002',
+          customerId: 'c2',
+          orderDate: today.toUtc(),
+          discount: 100,
+          createdAt: today.toUtc(),
+          createdBy: 'reema',
+          updatedAt: today.toUtc(),
+        ),
+        items: <OrderItem>[
+          makeItem(id: 'i-today', orderId: 'o-today', due: today, price: 1500),
+          makeItem(
+            id: 'i-cancel',
+            orderId: 'o-today',
+            due: today,
+            price: 800,
+            status: OrderItemStatus.cancelled,
+          ),
+        ],
+        purchases: <Purchase>[
+          Purchase(
+            id: 'p1',
+            itemId: 'i-today',
+            name: 'Lace',
+            amountCharged: 200,
+            createdAt: today.toUtc(),
+            createdBy: 'reema',
+            updatedAt: today.toUtc(),
+          ),
+        ],
+      );
+
+      final OrderAggregate aggOverdue = OrderAggregate(
+        order: Order(
+          id: 'o-over',
+          number: 'RM-0003',
+          customerId: 'c3',
+          orderDate: today.toUtc(),
+          createdAt: today.toUtc(),
+          createdBy: 'reema',
+          updatedAt: today.toUtc(),
+        ),
+        items: <OrderItem>[
+          makeItem(
+            id: 'i-over',
+            orderId: 'o-over',
+            due: today.subtract(const Duration(days: 1)),
+          ),
+        ],
+        purchases: const <Purchase>[],
+      );
+
+      final buckets = homeOrderBuckets(
+        <OrderAggregate>[aggLater, aggToday, aggOverdue],
+        today,
+      );
+
+      expect(buckets.today.map((OrderAggregate a) => a.order.id), <String>[
+        'o-today',
+      ]);
+      expect(buckets.overdue.map((OrderAggregate a) => a.order.id), <String>[
+        'o-over',
+      ]);
+      expect(buckets.pending.map((OrderAggregate a) => a.order.id), <String>[
+        'o-over',
+        'o-today',
+        'o-late',
+      ]);
+      // 1500 + 200 - 100 = 1600 (cancelled 800 excluded)
+      expect(orderTotal(aggToday), 1600);
+    });
+  });
 }

@@ -144,6 +144,14 @@ class InMemoryOrdersRepository implements OrdersRepository {
   }
 
   @override
+  Stream<OrderAggregate?> watchOrder(String orderId) async* {
+    yield await getOrder(orderId);
+    await for (final void _ in _orderChanges.stream) {
+      yield await getOrder(orderId);
+    }
+  }
+
+  @override
   Future<List<OrderAggregate>> pending() async => _aggregates(wantPending: true);
 
   @override
@@ -247,6 +255,14 @@ class InMemoryOrdersRepository implements OrdersRepository {
     _purchases[purchaseId] = updated;
     _orderChanges.add(null);
     return updated;
+  }
+
+  @override
+  Stream<List<ToBuyEntry>> watchToBuy() async* {
+    yield await toBuy();
+    await for (final void _ in _orderChanges.stream) {
+      yield await toBuy();
+    }
   }
 
   @override

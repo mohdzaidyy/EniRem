@@ -29,8 +29,13 @@ export 'src/order_rules.dart'
         buildMeasurementSnapshot,
         buildToBuyList,
         formatOrderNumber,
+        homeOrderBuckets,
+        isItemDueToday,
         isItemOverdue,
         isOrderPending,
+        nearestOpenDeliveryDate,
         orderNumberPrefixFor,
+        orderTotal,
+        sortPendingOrdersNearestFirst,
         validateGarmentInput,
         validateOrderSave;

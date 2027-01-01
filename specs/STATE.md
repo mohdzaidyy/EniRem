@@ -3,8 +3,8 @@
 Ledger for every agent or developer. Keep it short and true.
 
 ## Now
-- **Stage:** T13 complete (New/edit order & item editor UI wired to Home FAB; 76/76 tests green)
-- **Next ticket:** T14 (Order tracking screens — Home, Order page, To buy, History)
+- **Stage:** T14 complete (Home Today/Overdue/Pending, Order detail & status changes, To buy, History; 78/78 tests green)
+- **Next ticket:** T15 (Scheduling data)
 - **In progress:** none
 - **Blockers:** none
 
@@ -39,7 +39,7 @@ Ledger for every agent or developer. Keep it short and true.
 - [x] T11 Orders data
 - [x] T12 Garment and price settings
 - [x] T13 New and edit order
-- [ ] T14 Order tracking screens
+- [x] T14 Order tracking screens
 - [ ] T15 Scheduling data
 - [ ] T16 Calendar and date warnings
 - [ ] T17 Billing data
@@ -76,6 +76,7 @@ Ledger for every agent or developer. Keep it short and true.
 ## Session log
 | Date | Tasks | What changed, what's left, gotchas |
 |---|---|---|
+| 2027-01-01 | T14 Order tracking | Added `isItemDueToday`, `orderTotal`, `nearestOpenDeliveryDate`, `sortPendingOrdersNearestFirst`, `homeOrderBuckets` to `lib/modules/orders/src/order_rules.dart`, plus `watchOrder` & `watchToBuy` on `OrdersRepository` (Firestore watches `orders`, `items`, and `purchases`). Built `lib/ui/orders/` (`home_screen.dart`, `order_detail_screen.dart`, `to_buy_screen.dart`, `history_screen.dart`). Wired `HomeScreen` into Home tab and `To buy` + `History` into `More` tab in `lib/app/app.dart`. Added `test/ui/orders/order_tracking_test.dart` and `Home buckets & totals` unit tests in `orders_test.dart`; updated `app_test.dart` and `login_screen_test.dart`. `scripts/check.ps1` passes (0 issues, 78/78 tests). Ready for T15 (Scheduling data). |
 | 2027-01-01 | T13 New/edit order | Implemented `lib/ui/orders/order_item_editor_screen.dart` and `lib/ui/orders/new_order_screen.dart` (exported via `orders_ui.dart`). Supports customer selection, multiple items with separate delivery dates, garment/work-type auto-pricing, profile picker, immutable measurement snapshot preview, design notes (`fabricNotes`, `defects`, `trims`, `embellishments`, `styleNotes`), item photos (`PhotoAttachmentsSection`), item-level purchases, extra charges, discount, live total, and full edit reopen. Wired Home **New order** FAB in `lib/app/app.dart`. Added `test/ui/orders/new_order_screen_test.dart`. `scripts/check.ps1` passes (0 issues, 76/76 tests). Ready for T14 (Order tracking screens). |
 | 2027-01-01 | T12 Garments UI | Implemented `lib/ui/orders/garments_settings_screen.dart` (+ `orders_ui.dart`) with Active / Include inactive filter chips, Fresh/Alteration whole-rupee tabular pricing, linked measurement template chips, `Counts as suit` toggle, and deactivate/reactivate support. Wired `OrdersRepository` (defaulting to `FirestoreOrdersRepository`) and **Garments & prices** card on `More` tab in `lib/app/app.dart`. Added `test/ui/orders/garments_settings_test.dart` (verifies price edits never change existing orders) and updated `app_test.dart` / `login_screen_test.dart`. `scripts/check.ps1` passes (0 issues, 75/75 tests). Ready for T13 (New and edit order UI). |
 | 2027-01-01 | T11 Orders data | Implemented `lib/modules/orders/` (`orders.dart`, `order_models.dart`, `order_rules.dart`, `in_memory_orders_repository.dart`, `firestore_orders_repository.dart`). Supports garments, orders, items, purchases, deep-copied immutable measurement snapshots, reversible item statuses (`Booked`/`Cutting`/`Stitching`/`Trial`/`Ready`/`Delivered`/`Cancelled`), Pending-until-all-closed rule, `To buy` list sorted by delivery date, and collision-free per-owner offline order numbers (`RM-0001`, `UZ-0001`). Offline-safe Firestore writes queued via `unawaited` + `onWriteError` (`hide Order` on `cloud_firestore` import). Added `test/modules/orders/orders_test.dart`. `scripts/check.ps1` passes (0 issues, 74/74 tests). Ready for T12 (Garment and price settings UI). |

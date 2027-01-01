@@ -270,47 +270,52 @@ class FirestoreOrdersRepository implements OrdersRepository {
     return result;
   }
 
+  Stream<void> _watchAnyOrderChange() {
+    late StreamController<void> controller;
+    StreamSubscription<List<Map<String, Object?>>>? subOrders;
+    StreamSubscription<List<Map<String, Object?>>>? subItems;
+    StreamSubscription<List<Map<String, Object?>>>? subPurchases;
+
+    void emit(List<Map<String, Object?>> _) {
+      if (!controller.isClosed) controller.add(null);
+    }
+
+    controller = StreamController<void>(
+      onListen: () {
+        subOrders = _adapter.watchCollection('orders').listen(emit);
+        subItems = _adapter.watchCollection('items').listen(emit);
+        subPurchases = _adapter.watchCollection('purchases').listen(emit);
+      },
+      onCancel: () async {
+        await subOrders?.cancel();
+        await subItems?.cancel();
+        await subPurchases?.cancel();
+      },
+    );
+    return controller.stream;
+  }
+
   @override
   Stream<List<OrderAggregate>> watchPendingOrders() async* {
-    await for (final List<Map<String, Object?>> orderDocs
-        in _adapter.watchCollection('orders')) {
-      final List<Order> orders =
-          orderDocs.map((Map<String, Object?> d) => Order.fromMap(d)).toList();
-      final List<OrderItem> items = (await _adapter.getCollection('items'))
-          .map((Map<String, Object?> d) => OrderItem.fromMap(d))
-          .toList();
-      final List<Purchase> purchases =
-          (await _adapter.getCollection('purchases'))
-              .map((Map<String, Object?> d) => Purchase.fromMap(d))
-              .toList();
-      yield _buildAggregates(
-        orders: orders,
-        items: items,
-        purchases: purchases,
-        wantPending: true,
-      );
+    yield await pending();
+    await for (final void _ in _watchAnyOrderChange()) {
+      yield await pending();
     }
   }
 
   @override
   Stream<List<OrderAggregate>> watchHistoryOrders() async* {
-    await for (final List<Map<String, Object?>> orderDocs
-        in _adapter.watchCollection('orders')) {
-      final List<Order> orders =
-          orderDocs.map((Map<String, Object?> d) => Order.fromMap(d)).toList();
-      final List<OrderItem> items = (await _adapter.getCollection('items'))
-          .map((Map<String, Object?> d) => OrderItem.fromMap(d))
-          .toList();
-      final List<Purchase> purchases =
-          (await _adapter.getCollection('purchases'))
-              .map((Map<String, Object?> d) => Purchase.fromMap(d))
-              .toList();
-      yield _buildAggregates(
-        orders: orders,
-        items: items,
-        purchases: purchases,
-        wantPending: false,
-      );
+    yield await history();
+    await for (final void _ in _watchAnyOrderChange()) {
+      yield await history();
+    }
+  }
+
+  @override
+  Stream<OrderAggregate?> watchOrder(String orderId) async* {
+    yield await getOrder(orderId);
+    await for (final void _ in _watchAnyOrderChange()) {
+      yield await getOrder(orderId);
     }
   }
 
@@ -435,6 +440,14 @@ class FirestoreOrdersRepository implements OrdersRepository {
     );
     _queueWrite(_adapter.setDoc('purchases', purchaseId, updated.toMap()));
     return updated;
+  }
+
+  @override
+  Stream<List<ToBuyEntry>> watchToBuy() async* {
+    yield await toBuy();
+    await for (final void _ in _watchAnyOrderChange()) {
+      yield await toBuy();
+    }
   }
 
   @override

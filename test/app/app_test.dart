@@ -7,6 +7,7 @@ import 'package:enirem/modules/auth/auth.dart';
 import 'package:enirem/modules/customers/customers.dart';
 import 'package:enirem/modules/orders/orders.dart';
 import 'package:enirem/modules/photos/photos.dart';
+import 'package:enirem/ui/orders/orders_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -85,8 +86,9 @@ void main() {
         photosRepository: photos,
       ),
     );
+    await tester.pumpAndSettle();
 
-    expect(find.text('EniRem Design Kit'), findsOneWidget);
+    expect(find.text('New customer'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Customers'), findsOneWidget);
     expect(find.text('Calendar'), findsOneWidget);
@@ -138,7 +140,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('EniRem Design Kit'), findsOneWidget);
+    expect(find.text('New customer'), findsOneWidget);
   });
 
   testWidgets('centers content to max 640 on tablet width', (
@@ -171,9 +173,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final RenderBox listBox = tester.renderObject<RenderBox>(
-      find.byType(ListView),
+    final RenderBox bodyBox = tester.renderObject<RenderBox>(
+      find.byType(HomeScreen),
     );
-    expect(listBox.size.width, lessThanOrEqualTo(EniRemSpacing.maxContentWidth));
+    expect(bodyBox.size.width, lessThanOrEqualTo(EniRemSpacing.maxContentWidth));
   });
 }

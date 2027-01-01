@@ -651,6 +651,7 @@ abstract interface class OrdersRepository {
   String nextOrderNumber({required String actorId});
   Stream<List<OrderAggregate>> watchPendingOrders();
   Stream<List<OrderAggregate>> watchHistoryOrders();
+  Stream<OrderAggregate?> watchOrder(String orderId);
   Future<List<OrderAggregate>> pending();
   Future<List<OrderAggregate>> history();
   Future<OrderAggregate?> getOrder(String orderId);
@@ -673,6 +674,7 @@ abstract interface class OrdersRepository {
     required String actorId,
   });
 
+  Stream<List<ToBuyEntry>> watchToBuy();
   Future<List<ToBuyEntry>> toBuy();
 }
 

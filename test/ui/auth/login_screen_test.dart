@@ -119,7 +119,7 @@ void main() {
       await tester.tap(find.text('Continue with Google'));
       await tester.pumpAndSettle();
 
-      expect(find.text('EniRem Design Kit'), findsOneWidget);
+      expect(find.text('New customer'), findsOneWidget);
 
       await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
@@ -175,7 +175,7 @@ void main() {
     await tester.tap(find.text('Try another Google account'));
     await tester.pumpAndSettle();
 
-    expect(find.text('EniRem Design Kit'), findsOneWidget);
+    expect(find.text('New customer'), findsOneWidget);
   });
 
   testWidgets('cancelled sign-in stays calm with no error banner', (

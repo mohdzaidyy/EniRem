@@ -9,7 +9,6 @@ import '../ui/customers/customers_ui.dart';
 import '../ui/measurements/measurements_ui.dart';
 import '../ui/orders/orders_ui.dart';
 import '../ui/photos/photos_ui.dart';
-import '../ui/preview/component_preview_screen.dart';
 import '../ui/shared/shared.dart';
 import 'theme.dart';
 
@@ -155,7 +154,14 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
   @override
   Widget build(BuildContext context) {
     final Widget body = switch (_selectedTab) {
-      EniRemTab.home => const ComponentPreviewScreen(),
+      EniRemTab.home => HomeScreen(
+          ordersRepository: widget.ordersRepository,
+          customersRepository: widget.customersRepository,
+          measurementsRepository: widget.measurementsRepository,
+          photosRepository: widget.photosRepository,
+          photoPicker: widget.photoPicker,
+          actorId: widget.user.email,
+        ),
       EniRemTab.customers => CustomersListScreen(
           repository: widget.customersRepository,
           measurementsRepository: widget.measurementsRepository,
@@ -170,8 +176,11 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
         ),
       EniRemTab.more => _MoreTab(
           user: widget.user,
+          customersRepository: widget.customersRepository,
           measurementsRepository: widget.measurementsRepository,
           ordersRepository: widget.ordersRepository,
+          photosRepository: widget.photosRepository,
+          photoPicker: widget.photoPicker,
           signingOut: _signingOut,
           onSignOut: _handleSignOut,
         ),
@@ -209,15 +218,21 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
 class _MoreTab extends StatelessWidget {
   const _MoreTab({
     required this.user,
+    required this.customersRepository,
     required this.measurementsRepository,
     required this.ordersRepository,
+    required this.photosRepository,
     required this.signingOut,
     required this.onSignOut,
+    this.photoPicker,
   });
 
   final AuthUser user;
+  final CustomersRepository customersRepository;
   final MeasurementsRepository measurementsRepository;
   final OrdersRepository ordersRepository;
+  final PhotosRepository? photosRepository;
+  final PhotoPicker? photoPicker;
   final bool signingOut;
   final VoidCallback onSignOut;
 
@@ -252,6 +267,75 @@ class _MoreTab extends StatelessWidget {
                 icon: Icons.logout_rounded,
                 onPressed: signingOut ? null : onSignOut,
               ),
+            ],
+          ),
+        ),
+        const SizedBox(height: EniRemSpacing.md),
+        EniRemCard(
+          onTap: () {
+            Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (BuildContext context) => ToBuyScreen(
+                  ordersRepository: ordersRepository,
+                  customersRepository: customersRepository,
+                  actorId: user.email,
+                ),
+              ),
+            );
+          },
+          child: const Row(
+            children: <Widget>[
+              Icon(Icons.shopping_bag_outlined, color: EniRemColors.primary),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('To buy', style: EniRemTypography.bodyStrong),
+                    Text(
+                      'Lace, lining, and trims for open orders',
+                      style: EniRemTypography.secondary,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: EniRemColors.inkMuted),
+            ],
+          ),
+        ),
+        const SizedBox(height: EniRemSpacing.md),
+        EniRemCard(
+          onTap: () {
+            Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (BuildContext context) => HistoryScreen(
+                  ordersRepository: ordersRepository,
+                  customersRepository: customersRepository,
+                  measurementsRepository: measurementsRepository,
+                  photosRepository: photosRepository,
+                  photoPicker: photoPicker,
+                  actorId: user.email,
+                ),
+              ),
+            );
+          },
+          child: const Row(
+            children: <Widget>[
+              Icon(Icons.history_rounded, color: EniRemColors.primary),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('History', style: EniRemTypography.bodyStrong),
+                    Text(
+                      'Delivered and cancelled orders',
+                      style: EniRemTypography.secondary,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: EniRemColors.inkMuted),
             ],
           ),
         ),
@@ -329,8 +413,8 @@ class _MoreTab extends StatelessWidget {
         const SizedBox(height: EniRemSpacing.md),
         const EniRemEmptyState(
           icon: Icons.settings_outlined,
-          title: 'Settings & tools',
-          message: 'To buy, history, garments, and reminders arrive in T12 to T20.',
+          title: 'Settings & reminders',
+          message: 'Suit limits and daily reminders arrive in T16 to T20.',
         ),
       ],
     );
