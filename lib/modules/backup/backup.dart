@@ -1,10 +1,34 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import '../billing/billing.dart';
 import '../customers/customers.dart';
 import '../notifications/notifications.dart';
 import '../orders/orders.dart';
+import '../photos/photos.dart';
 import '../scheduling/scheduling.dart';
+
+/// Backup entry for a single photo (metadata + optional base64 bytes).
+class BackupPhotoEntry {
+  const BackupPhotoEntry({required this.record, this.base64Bytes});
+
+  final PhotoRecord record;
+  final String? base64Bytes;
+
+  Map<String, Object?> toMap() => <String, Object?>{
+    'record': record.toMap(),
+    if (base64Bytes != null) 'base64Bytes': base64Bytes,
+  };
+
+  factory BackupPhotoEntry.fromMap(Map<String, Object?> map) {
+    return BackupPhotoEntry(
+      record: PhotoRecord.fromMap(
+        (map['record'] as Map<String, dynamic>).cast<String, Object?>(),
+      ),
+      base64Bytes: map['base64Bytes'] as String?,
+    );
+  }
+}
 
 /// Complete JSON-serializable snapshot of boutique data for backup & restore.
 class BoutiqueBackupSnapshot {
@@ -20,6 +44,7 @@ class BoutiqueBackupSnapshot {
     required this.calendarDays,
     required this.schedulingSettings,
     required this.messageTemplates,
+    this.photos = const <BackupPhotoEntry>[],
   });
 
   final DateTime exportedAt;
@@ -33,6 +58,7 @@ class BoutiqueBackupSnapshot {
   final List<CalendarDay> calendarDays;
   final SchedulingSettings schedulingSettings;
   final List<MessageTemplate> messageTemplates;
+  final List<BackupPhotoEntry> photos;
 
   Map<String, Object?> toMap() => <String, Object?>{
     'version': 1,
@@ -57,6 +83,7 @@ class BoutiqueBackupSnapshot {
     'messageTemplates': messageTemplates
         .map((MessageTemplate t) => t.toMap())
         .toList(),
+    'photos': photos.map((BackupPhotoEntry p) => p.toMap()).toList(),
   };
 
   String toJsonString() => const JsonEncoder.withIndent('  ').convert(toMap());
@@ -120,6 +147,7 @@ class BoutiqueBackupSnapshot {
       messageTemplates: listOf(
         'messageTemplates',
       ).map(MessageTemplate.fromMap).toList(),
+      photos: listOf('photos').map(BackupPhotoEntry.fromMap).toList(),
     );
   }
 }
@@ -133,6 +161,7 @@ class BoutiqueBackupService {
     required this.billingRepository,
     required this.schedulingRepository,
     required this.templatesRepository,
+    this.photosRepository,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
@@ -142,6 +171,7 @@ class BoutiqueBackupService {
   final BillingRepository billingRepository;
   final SchedulingRepository schedulingRepository;
   final MessageTemplatesRepository templatesRepository;
+  final PhotosRepository? photosRepository;
   final DateTime Function() _clock;
 
   Future<BoutiqueBackupSnapshot> exportSnapshot() async {
@@ -192,6 +222,22 @@ class BoutiqueBackupService {
     final List<MessageTemplate> messageTemplates =
         await templatesRepository.listTemplates();
 
+    final List<BackupPhotoEntry> photoEntries = <BackupPhotoEntry>[];
+    if (photosRepository != null) {
+      final List<PhotoRecord> records =
+          await photosRepository!.watchQueue().first;
+      for (final PhotoRecord record in records) {
+        final Uint8List? bytes =
+            await photosRepository!.readLocalBytes(record);
+        photoEntries.add(
+          BackupPhotoEntry(
+            record: record,
+            base64Bytes: bytes == null ? null : base64Encode(bytes),
+          ),
+        );
+      }
+    }
+
     return BoutiqueBackupSnapshot(
       exportedAt: _clock().toUtc(),
       customers: customers,
@@ -204,6 +250,7 @@ class BoutiqueBackupService {
       calendarDays: calendarDays,
       schedulingSettings: settings,
       messageTemplates: messageTemplates,
+      photos: photoEntries,
     );
   }
 
@@ -237,6 +284,21 @@ class BoutiqueBackupService {
         id: t.id,
         name: t.name,
         fields: t.fields,
+        actorId: actorId,
+      );
+    }
+
+    for (final Measurement m in snapshot.measurements) {
+      await measurementsRepository.saveMeasurement(
+        input: MeasurementSaveInput(
+          profileId: m.profileId,
+          templateId: m.templateId,
+          values: m.values,
+          note: m.note,
+          photos: m.photos,
+          date: m.date,
+          sampleGarmentGiven: m.sampleGarmentGiven,
+        ),
         actorId: actorId,
       );
     }
@@ -298,6 +360,25 @@ class BoutiqueBackupService {
         text: tpl.text,
         actorId: actorId,
       );
+    }
+
+    if (photosRepository != null) {
+      for (final BackupPhotoEntry entry in snapshot.photos) {
+        final String? b64 = entry.base64Bytes;
+        if (b64 == null || b64.isEmpty) continue;
+        final Uint8List bytes = base64Decode(b64);
+        final String ext = entry.record.localPath.contains('.')
+            ? entry.record.localPath.split('.').last
+            : 'jpg';
+        await photosRepository!.add(
+          ownerId: entry.record.ownerId,
+          type: entry.record.type,
+          bytes: bytes,
+          actorId: actorId,
+          fileExtension: ext,
+          contentType: entry.record.contentType,
+        );
+      }
     }
   }
 }

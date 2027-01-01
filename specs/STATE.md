@@ -3,9 +3,9 @@
 Ledger for every agent or developer. Keep it short and true.
 
 ## Now
-- **Stage:** T21 release build & signing complete (`97/97` tests green, signed `app-release.apk` built, Firebase SHA fingerprints added); awaiting owner 1-week parallel run beside notebook
-- **Next ticket:** T21 (owner 1-week sign-off)
-- **In progress:** T21 (Release)
+- **Stage:** Reopened T09, T19, T20, T21 implemented and passing `scripts/check.ps1` (`100/100` tests) + signed `app-release.apk` installed on `emulator-5554`; awaiting on-device verification before marking `[x]`
+- **Next ticket:** On-device verification for T09, T19, T20, T21
+- **In progress:** T09, T19, T20, T21 (awaiting device verification)
 - **Blockers:** none
 
 ## Start of session
@@ -34,7 +34,7 @@ Ledger for every agent or developer. Keep it short and true.
 - [x] T06 Customer screens
 - [x] T07 Measurements data
 - [x] T08 Measurement screens
-- [x] T09 Photos data
+- [~] T09 Photos data
 - [x] T10 Photo capture
 - [x] T11 Orders data
 - [x] T12 Garment and price settings
@@ -44,8 +44,8 @@ Ledger for every agent or developer. Keep it short and true.
 - [x] T16 Calendar and date warnings
 - [x] T17 Billing data
 - [x] T18 Billing and receipt screens
-- [x] T19 Reminders and message data
-- [x] T20 Reminder and WhatsApp screens
+- [~] T19 Reminders and message data
+- [~] T20 Reminder and WhatsApp screens
 - [~] T21 Release
 
 ## Open questions (owner to confirm)
@@ -76,6 +76,7 @@ Ledger for every agent or developer. Keep it short and true.
 ## Session log
 | Date | Tasks | What changed, what's left, gotchas |
 |---|---|---|
+| 2027-01-02 | T09, T19, T20, T21 reopen & fixes | Fixed `PhotoUploadService` queue bugs (in-flight `flushQueue` no longer overwrites concurrent `add()` calls, `_flushRequested` re-runs queue, `uploading` records left from crashes recover to `pending` on load, empty extension falls back to `jpg`) with regression tests in `photos_test.dart`. Added `flutter_local_notifications` + `timezone` (`FlutterLocalNotificationScheduler`), Android `POST_NOTIFICATIONS`/`RECEIVE_BOOT_COMPLETED`/`SCHEDULE_EXACT_ALARM` + boot receivers in `AndroidManifest.xml`, core library desugaring + `compileSdk = 37` in `build.gradle.kts`, and `Send test (5s)` + live permission check in `RemindersAndTemplatesScreen`. Extended `BoutiqueBackupService` & added `BackupScreen` under **More** covering photos (base64 bytes) too. `scripts/check.ps1` passes (0 issues, 100/100 tests) and signed `app-release.apk` installed on `emulator-5554`. All 4 tickets remain `[~]` until their acceptance criteria are verified on a device. |
 | 2027-01-02 | T21 Release (software & build prep) | Added `lib/modules/backup/backup.dart` (`BoutiqueBackupSnapshot`, `BoutiqueBackupService` JSON export & restore) and `test/acceptance/acceptance_criteria_test.dart` verifying `04-acceptance-criteria.md` end-to-end plus backup/restore round-trip. `scripts/check.ps1` passes (0 issues, 97/97 tests) and `flutter build apk --release` built `build/app/outputs/flutter-apk/app-release.apk` (55.5MB, currently debug-signed until release keystore + final `applicationId` are configured). Remaining for T21 `[x]`: real-device 1-week run beside paper notebook and owners creating a real order and agreeing to switch. |
 | 2027-01-02 | T20 Reminder and WhatsApp screens | Built `lib/ui/notifications/` (`notifications_ui.dart`, `reminders_and_templates_screen.dart`, `whatsapp_message_dialog.dart`) with notification permission prompt, daily reminder time picker, scheduled reminders preview, and WhatsApp template CRUD (`{name}`, `{item}`, `{date}`, `{balance}`). Added `Message` action to `OrderDetailScreen` and `Reminders & messages` row to `_MoreTab` in `lib/app/app.dart`, wiring `MessageTemplatesRepository` and `RemindersRepository` across the app. Added `test/ui/notifications/reminders_and_whatsapp_test.dart` and updated `app_test.dart` & `login_screen_test.dart`. `scripts/check.ps1` passes (0 issues, 96/96 tests). Ready for T21 (Release). |
 | 2027-01-02 | T19 Reminders and message data | Implemented `lib/modules/notifications/` (`notifications.dart`, `notification_models.dart`, `notification_rules.dart`, `local_notification_scheduler.dart`, `in_memory_notifications_repository.dart`, `firestore_notifications_repository.dart`) with `MessageTemplate`, `{name}/{item}/{date}/{balance}` placeholder filling, `+91` WhatsApp phone normalization, daily/2-day reminder computation, and `FileLocalNotificationScheduler` persistence across restarts. Added `test/modules/notifications/notifications_test.dart`. `scripts/check.ps1` passes (0 issues, 94/94 tests). Ready for T20 (Reminder and WhatsApp screens). |

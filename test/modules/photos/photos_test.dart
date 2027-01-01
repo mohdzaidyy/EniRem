@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -233,4 +234,119 @@ void main() {
       );
     });
   });
+
+  group('PhotoUploadService queue bug fixes', () {
+    test('adding a photo while flushQueue is in-flight preserves and uploads both', () async {
+      final InMemoryPhotoFileStorage files = InMemoryPhotoFileStorage();
+      final InMemoryPhotoQueueStore queue = InMemoryPhotoQueueStore();
+      final Completer<String> firstUpload = Completer<String>();
+      int uploadCalls = 0;
+
+      final _CallbackObjectStore store = _CallbackObjectStore((
+        String key,
+      ) async {
+        uploadCalls += 1;
+        if (uploadCalls == 1) {
+          return firstUpload.future;
+        }
+        return 'https://cdn.example/$key';
+      });
+
+      final PhotoUploadService service = PhotoUploadService(
+        fileStorage: files,
+        queueStore: queue,
+        objectStore: store,
+        autoFlushOnAdd: false,
+      );
+      addTearDown(service.dispose);
+
+      final PhotoRecord p1 = await service.add(
+        ownerId: 'item-1',
+        type: PhotoType.fabric,
+        bytes: sampleBytes,
+        actorId: 'enirem.reema@gmail.com',
+        fileExtension: '',
+      );
+      expect(p1.localPath.endsWith('.jpg'), isTrue);
+
+      final Future<void> flushing = service.flushQueue();
+      await Future<void>.delayed(Duration.zero);
+
+      // Add a second photo while the first upload is still in flight.
+      final PhotoRecord p2 = await service.add(
+        ownerId: 'item-1',
+        type: PhotoType.notebook,
+        bytes: sampleBytes,
+        actorId: 'enirem.reema@gmail.com',
+      );
+      // Trigger flush while already flushing -> queued via _flushRequested.
+      unawaited(service.flushQueue());
+
+      firstUpload.complete('https://cdn.example/${p1.remoteKey}');
+      await flushing;
+
+      final List<PhotoRecord> all = await service.listFor('item-1');
+      expect(all.length, 2);
+      expect(all.every((PhotoRecord r) => r.isUploaded), isTrue);
+      expect(all.map((PhotoRecord r) => r.id), <String>[p1.id, p2.id]);
+    });
+
+    test('recovers records stuck in uploading state after restart', () async {
+      final InMemoryPhotoFileStorage files = InMemoryPhotoFileStorage();
+      final InMemoryPhotoQueueStore queue = InMemoryPhotoQueueStore();
+      final String path = await files.saveLocalBytes(
+        fileName: 'stuck.jpg',
+        bytes: sampleBytes,
+      );
+      final DateTime t = DateTime.utc(2027, 1, 1);
+      await queue.saveAll(<PhotoRecord>[
+        PhotoRecord(
+          id: 'stuck-1',
+          ownerId: 'item-9',
+          type: PhotoType.fabric,
+          localPath: path,
+          remoteKey: 'item-9/fabric/stuck.jpg',
+          contentType: 'image/jpeg',
+          uploadStatus: PhotoUploadStatus.uploading,
+          attempts: 0,
+          createdAt: t,
+          createdBy: 'enirem.reema@gmail.com',
+          updatedAt: t,
+        ),
+      ]);
+
+      final _CallbackObjectStore store = _CallbackObjectStore(
+        (String key) async => 'https://cdn.example/$key',
+      );
+      final PhotoUploadService restarted = PhotoUploadService(
+        fileStorage: files,
+        queueStore: queue,
+        objectStore: store,
+        autoFlushOnAdd: false,
+      );
+      addTearDown(restarted.dispose);
+
+      await restarted.flushQueue();
+      final List<PhotoRecord> all = await restarted.listFor('item-9');
+      expect(all.single.isUploaded, isTrue);
+      expect(all.single.remoteUrl, 'https://cdn.example/item-9/fabric/stuck.jpg');
+    });
+  });
+}
+
+class _CallbackObjectStore implements PhotoObjectStore {
+  _CallbackObjectStore(this._onUpload);
+
+  final Future<String> Function(String key) _onUpload;
+
+  @override
+  String? remoteUrlForKey(String key) => null;
+
+  @override
+  Future<String> upload({
+    required String key,
+    required Uint8List bytes,
+    required String contentType,
+  }) =>
+      _onUpload(key);
 }

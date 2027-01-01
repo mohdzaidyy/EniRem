@@ -171,6 +171,9 @@ abstract interface class PhotosRepository {
   /// Returns the remote URL if uploaded, otherwise the local file path.
   String urlFor(PhotoRecord record);
 
+  /// Reads the local bytes for [record], or null if unavailable.
+  Future<Uint8List?> readLocalBytes(PhotoRecord record);
+
   Future<List<PhotoRecord>> listFor(String ownerId);
   Stream<List<PhotoRecord>> watchFor(String ownerId);
   Stream<List<PhotoRecord>> watchQueue();

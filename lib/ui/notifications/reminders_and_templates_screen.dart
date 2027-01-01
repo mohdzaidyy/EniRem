@@ -8,6 +8,12 @@ import '../shared/shared.dart';
 /// Callback to request local notification permission on the device.
 typedef NotificationPermissionRequester = Future<bool> Function();
 
+/// Callback to check whether notifications are currently enabled on the device.
+typedef NotificationPermissionChecker = Future<bool> Function();
+
+/// Callback to schedule a short-delay test notification for device verification.
+typedef TestNotificationScheduler = Future<void> Function();
+
 /// Settings screen for daily reminder permission, reminder time, scheduled
 /// reminders preview, and WhatsApp message templates (`T20`).
 class RemindersAndTemplatesScreen extends StatefulWidget {
@@ -17,6 +23,8 @@ class RemindersAndTemplatesScreen extends StatefulWidget {
     required this.templatesRepository,
     required this.actorId,
     this.requestNotificationPermission,
+    this.checkNotificationsEnabled,
+    this.scheduleTestNotification,
     this.initialPermissionGranted = true,
     super.key,
   });
@@ -26,6 +34,8 @@ class RemindersAndTemplatesScreen extends StatefulWidget {
   final MessageTemplatesRepository templatesRepository;
   final String actorId;
   final NotificationPermissionRequester? requestNotificationPermission;
+  final NotificationPermissionChecker? checkNotificationsEnabled;
+  final TestNotificationScheduler? scheduleTestNotification;
   final bool initialPermissionGranted;
 
   @override
@@ -37,6 +47,21 @@ class _RemindersAndTemplatesScreenState
     extends State<RemindersAndTemplatesScreen> {
   late bool _permissionGranted = widget.initialPermissionGranted;
   bool _refreshing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkPermission();
+  }
+
+  Future<void> _checkPermission() async {
+    final NotificationPermissionChecker? checker =
+        widget.checkNotificationsEnabled;
+    if (checker == null) return;
+    final bool enabled = await checker();
+    if (!mounted) return;
+    setState(() => _permissionGranted = enabled);
+  }
 
   Future<void> _requestPermission() async {
     final bool granted = widget.requestNotificationPermission != null
@@ -214,6 +239,24 @@ class _RemindersAndTemplatesScreenState
                                 _refreshing ? 'Refreshing...' : 'Refresh now',
                               ),
                             ),
+                            if (widget.scheduleTestNotification != null)
+                              OutlinedButton.icon(
+                                onPressed: () async {
+                                  await widget.scheduleTestNotification!();
+                                  if (!context.mounted) return;
+                                  showEniRemToast(
+                                    context,
+                                    message: 'Test reminder scheduled',
+                                    subtitle:
+                                        'Arrives in ~5 seconds even if app is closed.',
+                                  );
+                                },
+                                icon: const Icon(
+                                  Icons.notifications_active_outlined,
+                                  size: 18,
+                                ),
+                                label: const Text('Send test (5s)'),
+                              ),
                           ],
                         ),
                       ],

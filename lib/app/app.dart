@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../modules/auth/auth.dart';
@@ -8,6 +10,7 @@ import '../modules/orders/orders.dart';
 import '../modules/photos/photos.dart';
 import '../modules/scheduling/scheduling.dart';
 import '../ui/auth/login_screen.dart';
+import '../ui/backup/backup_screen.dart';
 import '../ui/customers/customers_ui.dart';
 import '../ui/measurements/measurements_ui.dart';
 import '../ui/notifications/notifications_ui.dart';
@@ -77,6 +80,7 @@ class _BoutiqueAppState extends State<BoutiqueApp> {
   BillingRepository? _billingRepository;
   MessageTemplatesRepository? _templatesRepository;
   RemindersRepository? _remindersRepository;
+  FlutterLocalNotificationScheduler? _deviceNotificationScheduler;
   PhotosRepository? _photosRepository;
   bool _loadingPhotosRepo = false;
 
@@ -110,13 +114,16 @@ class _BoutiqueAppState extends State<BoutiqueApp> {
       _templatesRepository ??=
           widget.templatesRepository ?? FirestoreMessageTemplatesRepository();
 
+  FlutterLocalNotificationScheduler get _resolvedNotificationScheduler =>
+      _deviceNotificationScheduler ??= FlutterLocalNotificationScheduler();
+
   RemindersRepository get _resolvedRemindersRepository =>
       _remindersRepository ??=
           widget.remindersRepository ??
           BoutiqueRemindersRepository(
             ordersRepository: _resolvedOrdersRepository,
             schedulingRepository: _resolvedSchedulingRepository,
-            scheduler: FileLocalNotificationScheduler(),
+            scheduler: _resolvedNotificationScheduler,
           );
 
   @override
@@ -161,6 +168,9 @@ class _BoutiqueAppState extends State<BoutiqueApp> {
             billingRepository: _resolvedBillingRepository,
             templatesRepository: _resolvedTemplatesRepository,
             remindersRepository: _resolvedRemindersRepository,
+            deviceNotificationScheduler: widget.remindersRepository == null
+                ? _resolvedNotificationScheduler
+                : null,
             photosRepository: _photosRepository,
             photoPicker: widget.photoPicker,
             onSignOut: _authRepository.signOut,
@@ -183,6 +193,7 @@ class _AuthenticatedShell extends StatefulWidget {
     required this.remindersRepository,
     required this.photosRepository,
     required this.onSignOut,
+    this.deviceNotificationScheduler,
     this.photoPicker,
   });
 
@@ -194,6 +205,7 @@ class _AuthenticatedShell extends StatefulWidget {
   final BillingRepository billingRepository;
   final MessageTemplatesRepository templatesRepository;
   final RemindersRepository remindersRepository;
+  final FlutterLocalNotificationScheduler? deviceNotificationScheduler;
   final PhotosRepository? photosRepository;
   final PhotoPicker? photoPicker;
   final Future<void> Function() onSignOut;
@@ -205,6 +217,12 @@ class _AuthenticatedShell extends StatefulWidget {
 class _AuthenticatedShellState extends State<_AuthenticatedShell> {
   EniRemTab _selectedTab = EniRemTab.home;
   bool _signingOut = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(widget.remindersRepository.refreshReminders());
+  }
 
   Future<void> _handleSignOut() async {
     if (_signingOut) return;
@@ -259,6 +277,7 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
           billingRepository: widget.billingRepository,
           templatesRepository: widget.templatesRepository,
           remindersRepository: widget.remindersRepository,
+          deviceNotificationScheduler: widget.deviceNotificationScheduler,
           photosRepository: widget.photosRepository,
           photoPicker: widget.photoPicker,
           signingOut: _signingOut,
@@ -309,6 +328,7 @@ class _MoreTab extends StatelessWidget {
     required this.photosRepository,
     required this.signingOut,
     required this.onSignOut,
+    this.deviceNotificationScheduler,
     this.photoPicker,
   });
 
@@ -320,6 +340,7 @@ class _MoreTab extends StatelessWidget {
   final BillingRepository billingRepository;
   final MessageTemplatesRepository templatesRepository;
   final RemindersRepository remindersRepository;
+  final FlutterLocalNotificationScheduler? deviceNotificationScheduler;
   final PhotosRepository? photosRepository;
   final PhotoPicker? photoPicker;
   final bool signingOut;
@@ -563,6 +584,12 @@ class _MoreTab extends StatelessWidget {
                   remindersRepository: remindersRepository,
                   templatesRepository: templatesRepository,
                   actorId: user.email,
+                  requestNotificationPermission:
+                      deviceNotificationScheduler?.requestPermission,
+                  checkNotificationsEnabled:
+                      deviceNotificationScheduler?.areNotificationsEnabled,
+                  scheduleTestNotification:
+                      deviceNotificationScheduler?.scheduleTestNotification,
                 ),
               ),
             );
@@ -584,6 +611,47 @@ class _MoreTab extends StatelessWidget {
                     ),
                     Text(
                       'Reminder time and WhatsApp templates',
+                      style: EniRemTypography.secondary,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: EniRemColors.inkMuted),
+            ],
+          ),
+        ),
+        const SizedBox(height: EniRemSpacing.md),
+        EniRemCard(
+          onTap: () {
+            Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (BuildContext context) => BackupScreen(
+                  customersRepository: customersRepository,
+                  measurementsRepository: measurementsRepository,
+                  ordersRepository: ordersRepository,
+                  billingRepository: billingRepository,
+                  schedulingRepository: schedulingRepository,
+                  templatesRepository: templatesRepository,
+                  photosRepository: photosRepository,
+                  actorId: user.email,
+                ),
+              ),
+            );
+          },
+          child: const Row(
+            children: <Widget>[
+              Icon(Icons.backup_outlined, color: EniRemColors.primary),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Backup & restore',
+                      style: EniRemTypography.bodyStrong,
+                    ),
+                    Text(
+                      'Export or restore data and photos',
                       style: EniRemTypography.secondary,
                     ),
                   ],
