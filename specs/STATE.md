@@ -3,10 +3,10 @@
 Ledger for every agent or developer. Keep it short and true.
 
 ## Now
-- **Stage:** T05 complete (Customers data module, rules, Firestore & in-memory repos verified)
-- **Next ticket:** T06 (Customer screens)
+- **Stage:** T06 complete; Firestore offline write hang fixed; Firestore rules verified in emulator; CI `flutter analyze` failure needs raw log
+- **Next ticket:** T07 (Measurements data) — after confirming Decisions to make soon (repo privacy, app ID, photo backup)
 - **In progress:** none
-- **Blockers:** none
+- **Blockers:** CI raw log (`Run flutter analyze` exit code 1) requires auth/admin access or pasting from Actions UI
 
 ## Start of session
 1. Read this file.
@@ -31,7 +31,7 @@ Ledger for every agent or developer. Keep it short and true.
 - [x] T03 Sign-in
 - [x] T04 Login screen
 - [x] T05 Customers data
-- [ ] T06 Customer screens
+- [x] T06 Customer screens
 - [ ] T07 Measurements data
 - [ ] T08 Measurement screens
 - [ ] T09 Photos data
@@ -67,11 +67,15 @@ Ledger for every agent or developer. Keep it short and true.
 | 2026-12-31 | Version 1 scope and rules agreed; see 00 to 02 |
 
 ## Known issues
-- Cross-phone photo sync (acceptance criterion #9) requires either upgrading Firebase to Blaze (free tier applies in US regions) or choosing a free alternative object store before T09/T21 cloud upload verification.
+- **CI failing on `main`:** GitHub Actions fails at `Run flutter analyze` (exit code 1) with `Run flutter test` skipped on all 5 commits (checked runs `53035062990` and `53041455119`). Local `flutter analyze --fatal-infos --fatal-warnings` passes with 0 issues on Flutter 3.47.4 / Dart 3.13.3. Raw log needs to be pasted from the Actions UI (API returned 403 without admin auth).
+- **T01 real-device check pending:** Verified on Android emulator (`emulator-5554`), not yet tested on a real Android phone.
+- **Cross-phone photo sync:** Deferred on Spark free plan (no cloud copy until Blaze upgrade or alternate free object store). Decide before T09; keep paper notebook until then.
+- **Decisions pending soon:** (1) Make GitHub repo private (currently public with both owner emails and Firebase config). (2) Rename Android app ID from `com.example.enirem` now before release.
 
 ## Session log
 | Date | Tasks | What changed, what's left, gotchas |
 |---|---|---|
+| 2027-01-01 | Audit fixes + T06 | Fixed offline write hang in `FirestoreCustomersRepository` (`setCustomerDoc`, `createCustomerWithDefaultProfile`, `setProfileDoc` now queued via `unawaited` + `onWriteError` instead of awaiting server ack; cache-first doc reads). Added `CustomersFirestoreAdapter` seam and `test/modules/customers/firestore_customers_repository_test.dart` (3/3 pass with never-completing Completers). Verified `firestore.rules` in Firebase Firestore Emulator (JDK 26, v1.23.0): both verified owners (case-insensitive) allowed; unverified owner, third Google account (`stranger@gmail.com`), and unauthenticated caller all denied (`PERMISSION_DENIED`). Checked GitHub Actions API: `Run flutter analyze` failed (exit code 1) on first and latest runs (`53035062990`, `53041455119`), `Run flutter test` skipped; raw log API returned 403. Completed T06 customer screens (`lib/ui/customers/*`, wired `Customers` tab in `app.dart`, `test/ui/customers/customers_ui_test.dart`, screenshots captured). Fixed `EniRemTextField` `mainAxisSize.min` and `_ProfileDialog` controller disposal. |
 | 2027-01-01 | T05 Customers data | Implemented `lib/modules/customers/` (barrel `customers.dart`, `phone_utils.dart`, `customer_models.dart`, `customer_rules.dart`, `in_memory_customers_repository.dart`, `firestore_customers_repository.dart`). Pure-Dart models & shared rules; atomic Firestore `WriteBatch` creates customer + default `"Self"` profile offline under `customers/{id}/profiles/{profileId}`. Phone normalization handles spaces/dashes/`+91`/`0`, duplicate detection includes archived records, customers archive instead of delete. Added `test/modules/customers/customers_test.dart`. `scripts/check.ps1` passes (0 issues, 47/47 tests). Ready for T06 (Customer screens). |
 | 2027-01-01 | T04 Login screen | Implemented `lib/ui/auth/login_screen.dart` (spacious warm ivory + edge-to-edge apricot glow, owner card, Google Sign-In pill CTA, clear refusal card for unauthorized accounts, calm error banner, quiet cancel, 2.0x text scale scrollable). Wired auth state gate and `More` tab account card with **Sign out** in `lib/app/app.dart` (injectable `AuthRepository`). Added `test/ui/auth/login_screen_test.dart` and updated `test/app/app_test.dart`. Verified `scripts/check.ps1` (0 issues, 40/40 tests), rebuilt APK, captured and polished `t04-login.png` on Android 17 emulator (moved glow outside `SafeArea`). Ready for T05 (Customers data). |
 | 2027-01-01 | T03 Sign-in | Linked Firebase project `enirem-49c0a` via FlutterFire (`com.example.enirem`, app ID `1:74955243368:android:64b3f0847131623f40e0dd`). Added Android debug SHA-1/SHA-256 and refreshed `google-services.json` (with Web client type 3). Deployed `firestore.rules` restricting reads/writes to verified `enirem.reema@gmail.com` and `enirem.uzair@gmail.com`. Added `firebase_core`, `firebase_auth`, `cloud_firestore`, `google_sign_in` (v7.2.0). Implemented `lib/modules/auth/` (`auth.dart`, `allowed_owners.dart`, `auth_models.dart`, `firebase_auth_repository.dart`, `firebase_bootstrap.dart`) with unlimited Firestore offline persistence. Wired `initializeEniRemFirebase()` in `main.dart`. Added `test/modules/auth/auth_test.dart`. Verified `scripts/check.ps1` (0 issues, 35/35 tests) and `flutter build apk --debug`. Ready for T04 (Login screen). |
