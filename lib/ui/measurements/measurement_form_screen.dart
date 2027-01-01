@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
 import '../../modules/customers/customers.dart';
+import '../../modules/photos/photos.dart';
+import '../photos/photos_ui.dart';
 import '../shared/shared.dart';
 
 /// Measurement entry form with template fields, quick fraction buttons
-/// (`1/4`, `1/2`, `3/4`), sample-garment toggle, and note.
+/// (`1/4`, `1/2`, `3/4`), sample-garment toggle, notebook photos, and note.
 ///
 /// Saving always creates a **new dated version**; old versions remain untouched.
 class MeasurementFormScreen extends StatefulWidget {
@@ -13,6 +15,8 @@ class MeasurementFormScreen extends StatefulWidget {
     required this.repository,
     required this.profile,
     required this.actorId,
+    this.photosRepository,
+    this.photoPicker,
     this.initialTemplateId,
     this.initialMeasurement,
     super.key,
@@ -21,6 +25,8 @@ class MeasurementFormScreen extends StatefulWidget {
   final MeasurementsRepository repository;
   final CustomerProfile profile;
   final String actorId;
+  final PhotosRepository? photosRepository;
+  final PhotoPicker? photoPicker;
   final String? initialTemplateId;
   final Measurement? initialMeasurement;
 
@@ -40,6 +46,9 @@ class _MeasurementFormScreenState extends State<MeasurementFormScreen> {
       <String, TextEditingController>{};
   final Map<String, FocusNode> _fieldFocusNodes = <String, FocusNode>{};
   final TextEditingController _noteController = TextEditingController();
+  final List<PhotoRecord> _attachedPhotos = <PhotoRecord>[];
+  late final PhotoPicker _photoPicker =
+      widget.photoPicker ?? ImagePickerPhotoPicker();
   String? _activeField;
 
   @override
@@ -159,6 +168,40 @@ class _MeasurementFormScreenState extends State<MeasurementFormScreen> {
     _fieldFocusNodes[field]?.requestFocus();
   }
 
+  Future<void> _addPhoto(PhotoCaptureSource source) async {
+    final PhotosRepository? photosRepo = widget.photosRepository;
+    if (photosRepo == null) return;
+
+    final PickedPhoto? picked = await _photoPicker.pick(source);
+    if (picked == null || !mounted) return;
+
+    try {
+      final PhotoRecord record = await photosRepo.add(
+        ownerId: widget.profile.id,
+        type: PhotoType.notebook,
+        bytes: picked.bytes,
+        actorId: widget.actorId,
+        fileExtension: picked.fileExtension,
+        contentType: picked.contentType,
+      );
+      if (!mounted) return;
+      setState(() => _attachedPhotos.add(record));
+      showEniRemToast(
+        context,
+        message: 'Photo added',
+        subtitle: record.statusLabel,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      showEniRemToast(
+        context,
+        message: 'Could not save photo',
+        subtitle: 'Please try again.',
+        isError: true,
+      );
+    }
+  }
+
   Future<void> _save() async {
     final MeasurementTemplate? template = _selectedTemplate;
     if (_saving || template == null) return;
@@ -179,6 +222,7 @@ class _MeasurementFormScreenState extends State<MeasurementFormScreen> {
           templateId: template.id,
           values: values,
           note: _noteController.text,
+          photos: _attachedPhotos.map((PhotoRecord p) => p.id).toList(),
           sampleGarmentGiven: _sampleGiven,
         ),
         actorId: widget.actorId,
@@ -328,23 +372,40 @@ class _MeasurementFormScreenState extends State<MeasurementFormScreen> {
                             ),
                           ),
                           const SizedBox(height: EniRemSpacing.md),
-                          const EniRemCard(
-                            child: Row(
-                              children: <Widget>[
-                                Icon(
-                                  Icons.photo_camera_outlined,
-                                  color: EniRemColors.inkMuted,
-                                ),
-                                SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    'Camera and gallery photos arrive in T10.',
-                                    style: EniRemTypography.secondary,
-                                  ),
-                                ),
-                              ],
+                          if (widget.photosRepository != null)
+                            StreamBuilder<List<PhotoRecord>>(
+                              stream: widget.photosRepository!.watchFor(
+                                widget.profile.id,
+                              ),
+                              builder: (
+                                BuildContext context,
+                                AsyncSnapshot<List<PhotoRecord>> snapshot,
+                              ) {
+                                final Set<String> ids = _attachedPhotos
+                                    .map((PhotoRecord p) => p.id)
+                                    .toSet();
+                                final List<PhotoRecord> current =
+                                    snapshot.hasData
+                                    ? snapshot.data!
+                                          .where(
+                                            (PhotoRecord p) =>
+                                                ids.contains(p.id),
+                                          )
+                                          .toList()
+                                    : _attachedPhotos;
+                                return PhotoAttachmentsSection(
+                                  title: 'Notebook & reference photos',
+                                  subtitle:
+                                      'Photos save on this phone first and sync when online.',
+                                  photosRepository: widget.photosRepository!,
+                                  photos: current,
+                                  photoPicker: _photoPicker,
+                                  onAddFromSource: _addPhoto,
+                                  onRetryUpload:
+                                      widget.photosRepository!.retryFailed,
+                                );
+                              },
                             ),
-                          ),
                         ],
                       ),
                     ),

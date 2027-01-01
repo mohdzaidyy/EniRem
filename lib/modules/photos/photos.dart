@@ -1,6 +1,8 @@
 /// Public API for the photos module.
 library;
 
+export 'src/device_photos_repository.dart'
+    show createDevicePhotosRepository, kR2WorkerUrl;
 export 'src/local_photo_storage.dart'
     show
         InMemoryPhotoFileStorage,

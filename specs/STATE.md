@@ -3,8 +3,8 @@
 Ledger for every agent or developer. Keep it short and true.
 
 ## Now
-- **Stage:** T09 complete (Photos module with local storage, persistent retry queue, and Cloudflare R2 Worker adapter)
-- **Next ticket:** T10 (Photo capture UI)
+- **Stage:** T10 complete (Photo capture UI on measurements, upload status chips, full-screen viewer, 69/69 tests green)
+- **Next ticket:** T11 (Orders data)
 - **In progress:** none
 - **Blockers:** none (deploy Cloudflare R2 Worker and pass `--dart-define=R2_WORKER_URL=...` when ready for live cross-phone photo sync)
 
@@ -35,7 +35,7 @@ Ledger for every agent or developer. Keep it short and true.
 - [x] T07 Measurements data
 - [x] T08 Measurement screens
 - [x] T09 Photos data
-- [ ] T10 Photo capture
+- [x] T10 Photo capture
 - [ ] T11 Orders data
 - [ ] T12 Garment and price settings
 - [ ] T13 New and edit order
@@ -76,6 +76,7 @@ Ledger for every agent or developer. Keep it short and true.
 ## Session log
 | Date | Tasks | What changed, what's left, gotchas |
 |---|---|---|
+| 2027-01-01 | T10 Photo capture | Added `image_picker`, `path_provider`, `lib/modules/photos/src/device_photos_repository.dart` (`createDevicePhotosRepository`, `kR2WorkerUrl`), and `AuthRepository.getIdToken()`. Built `lib/ui/photos/` (`photo_capture_models.dart`, `photo_viewer_screen.dart`, `photo_attachments_section.dart`, `photos_ui.dart`) with Camera/Gallery buttons, upload status chips (`Not yet uploaded` / `Uploading...` / `Uploaded`), retry action, and full-screen `InteractiveViewer`. Wired photos through `MeasurementFormScreen`, `MeasurementHistoryScreen`, `CustomerDetailScreen`, `CustomerFormScreen`, `CustomersListScreen`, and `BoutiqueApp`. Added `test/ui/photos/photo_capture_test.dart` and updated `app_test.dart` / `login_screen_test.dart`. `scripts/check.ps1` passes (0 issues, 69/69 tests). Ready for T11 (Orders data). |
 | 2027-01-01 | T09 Photos data | Implemented `lib/modules/photos/` (`photos.dart`, `photo_models.dart`, `local_photo_storage.dart`, `r2_photo_object_store.dart`, `photo_upload_service.dart`). Added direct `http` dependency. Photos save locally first (`"Not yet uploaded"`), persist queue metadata in JSON across restarts, upload sequentially with `maxRetries` + `retryFailed()`, and target Cloudflare R2 via an authenticated Worker proxy (`PUT <baseUrl>/photos/<key>`). Added `test/modules/photos/photos_test.dart`. `scripts/check.ps1` passes (0 issues, 67/67 tests). Ready for T10 (Photo capture UI). |
 | 2027-01-01 | T06 restored + wired | Restored `lib/ui/customers/` (`customers_list_screen.dart`, `customer_form_screen.dart`, `customer_detail_screen.dart`, `customers_ui.dart`) with direct **Measure** and **History** buttons on every profile card. Wired `CustomersListScreen` into `lib/app/app.dart`. Added `test/ui/customers/customers_ui_test.dart` and updated `app_test.dart` / `login_screen_test.dart`. Verified `scripts/check.ps1` (0 issues, 62/62 tests). Ready to commit & push, then move to T09 (Photos data). |
 | 2027-01-01 | T08 Measurement UI | Implemented `lib/ui/measurements/` (`measurement_form_screen.dart`, `measurement_history_screen.dart`, `measurement_templates_screen.dart`, `measurements_ui.dart`). Form includes template chips, tabular-figure measurement inputs, quick `1/4` `1/2` `3/4` fraction buttons, sample garment toggle, note, and pinned offline save bar. History lists dated versions newest first with template filter and `"New version from this"`. Templates screen edits/adds templates (`More` tab → `Measurement templates`). Wired `measurementsRepository` into `lib/app/app.dart` and updated `app_test.dart` / `login_screen_test.dart`. Added `test/ui/measurements/measurements_ui_test.dart`. Verified `scripts/check.ps1` (0 issues, 59/59 tests). Note: discovered `lib/ui/customers/*` is absent from git history on this checkout, so marked T06 `[!]` until restored/rebuilt. |

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
 import '../../modules/customers/customers.dart';
+import '../../modules/photos/photos.dart';
+import '../photos/photos_ui.dart';
 import '../shared/shared.dart';
 import 'customer_detail_screen.dart';
 
@@ -12,6 +14,8 @@ class CustomerFormScreen extends StatefulWidget {
     required this.actorId,
     this.existingCustomer,
     this.measurementsRepository,
+    this.photosRepository,
+    this.photoPicker,
     super.key,
   });
 
@@ -19,6 +23,8 @@ class CustomerFormScreen extends StatefulWidget {
   final String actorId;
   final Customer? existingCustomer;
   final MeasurementsRepository? measurementsRepository;
+  final PhotosRepository? photosRepository;
+  final PhotoPicker? photoPicker;
 
   @override
   State<CustomerFormScreen> createState() => _CustomerFormScreenState();
@@ -148,6 +154,8 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
           customerId: existing.id,
           initialCustomer: existing,
           measurementsRepository: widget.measurementsRepository,
+          photosRepository: widget.photosRepository,
+          photoPicker: widget.photoPicker,
         ),
       ),
     );

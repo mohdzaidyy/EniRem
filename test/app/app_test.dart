@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:enirem/app/app.dart';
 import 'package:enirem/app/theme.dart';
 import 'package:enirem/modules/auth/auth.dart';
 import 'package:enirem/modules/customers/customers.dart';
+import 'package:enirem/modules/photos/photos.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -31,8 +33,31 @@ class _SignedInAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() async => _controller.add(null);
 
+  @override
+  Future<String?> getIdToken() async => 'test-token';
+
   Future<void> dispose() => _controller.close();
 }
+
+class _NoopObjectStore implements PhotoObjectStore {
+  @override
+  String? remoteUrlForKey(String key) => null;
+
+  @override
+  Future<String> upload({
+    required String key,
+    required Uint8List bytes,
+    required String contentType,
+  }) =>
+      Future<String>.error(const PhotoUploadException('offline'));
+}
+
+PhotoUploadService _testPhotos() => PhotoUploadService(
+  fileStorage: InMemoryPhotoFileStorage(),
+  queueStore: InMemoryPhotoQueueStore(),
+  objectStore: _NoopObjectStore(),
+  autoFlushOnAdd: false,
+);
 
 void main() {
   testWidgets('BoutiqueApp renders EniRem preview and navigation tabs', (
@@ -42,15 +67,18 @@ void main() {
     final InMemoryCustomersRepository customers = InMemoryCustomersRepository();
     final InMemoryMeasurementsRepository measurements =
         InMemoryMeasurementsRepository();
+    final PhotoUploadService photos = _testPhotos();
     addTearDown(repo.dispose);
     addTearDown(customers.dispose);
     addTearDown(measurements.dispose);
+    addTearDown(photos.dispose);
 
     await tester.pumpWidget(
       BoutiqueApp(
         authRepository: repo,
         customersRepository: customers,
         measurementsRepository: measurements,
+        photosRepository: photos,
       ),
     );
 
@@ -83,9 +111,11 @@ void main() {
     final InMemoryCustomersRepository customers = InMemoryCustomersRepository();
     final InMemoryMeasurementsRepository measurements =
         InMemoryMeasurementsRepository();
+    final PhotoUploadService photos = _testPhotos();
     addTearDown(repo.dispose);
     addTearDown(customers.dispose);
     addTearDown(measurements.dispose);
+    addTearDown(photos.dispose);
 
     await tester.pumpWidget(
       MediaQuery(
@@ -94,6 +124,7 @@ void main() {
           authRepository: repo,
           customersRepository: customers,
           measurementsRepository: measurements,
+          photosRepository: photos,
         ),
       ),
     );
@@ -114,15 +145,18 @@ void main() {
     final InMemoryCustomersRepository customers = InMemoryCustomersRepository();
     final InMemoryMeasurementsRepository measurements =
         InMemoryMeasurementsRepository();
+    final PhotoUploadService photos = _testPhotos();
     addTearDown(repo.dispose);
     addTearDown(customers.dispose);
     addTearDown(measurements.dispose);
+    addTearDown(photos.dispose);
 
     await tester.pumpWidget(
       BoutiqueApp(
         authRepository: repo,
         customersRepository: customers,
         measurementsRepository: measurements,
+        photosRepository: photos,
       ),
     );
     await tester.pumpAndSettle();

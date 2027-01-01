@@ -60,4 +60,5 @@ abstract interface class AuthRepository {
   Stream<AuthUser?> get authStateChanges;
   Future<AuthResult> signIn();
   Future<void> signOut();
+  Future<String?> getIdToken();
 }

@@ -102,6 +102,13 @@ class FirebaseAuthRepository implements AuthRepository {
     await _safeSignOutGoogle();
   }
 
+  @override
+  Future<String?> getIdToken() async {
+    final User? user = _firebaseAuth.currentUser;
+    if (user == null) return null;
+    return user.getIdToken();
+  }
+
   Future<void> _safeSignOutGoogle() async {
     try {
       await _ensureGoogleSignInInitialized();

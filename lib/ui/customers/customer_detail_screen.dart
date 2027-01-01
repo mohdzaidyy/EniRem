@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
 import '../../modules/customers/customers.dart';
+import '../../modules/photos/photos.dart';
 import '../measurements/measurements_ui.dart';
+import '../photos/photos_ui.dart';
 import '../shared/shared.dart';
 import 'customer_form_screen.dart';
 
@@ -15,6 +17,8 @@ class CustomerDetailScreen extends StatefulWidget {
     required this.customerId,
     this.initialCustomer,
     this.measurementsRepository,
+    this.photosRepository,
+    this.photoPicker,
     super.key,
   });
 
@@ -23,6 +27,8 @@ class CustomerDetailScreen extends StatefulWidget {
   final String customerId;
   final Customer? initialCustomer;
   final MeasurementsRepository? measurementsRepository;
+  final PhotosRepository? photosRepository;
+  final PhotoPicker? photoPicker;
 
   @override
   State<CustomerDetailScreen> createState() => _CustomerDetailScreenState();
@@ -57,6 +63,8 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           actorId: widget.actorId,
           existingCustomer: customer,
           measurementsRepository: widget.measurementsRepository,
+          photosRepository: widget.photosRepository,
+          photoPicker: widget.photoPicker,
         ),
       ),
     );
@@ -149,6 +157,8 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           repository: repo,
           profile: profile,
           actorId: widget.actorId,
+          photosRepository: widget.photosRepository,
+          photoPicker: widget.photoPicker,
         ),
       ),
     );
@@ -169,6 +179,8 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           repository: repo,
           profile: profile,
           actorId: widget.actorId,
+          photosRepository: widget.photosRepository,
+          photoPicker: widget.photoPicker,
         ),
       ),
     );

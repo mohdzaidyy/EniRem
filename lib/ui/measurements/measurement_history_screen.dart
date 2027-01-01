@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
 import '../../modules/customers/customers.dart';
+import '../../modules/photos/photos.dart';
+import '../photos/photos_ui.dart';
 import '../shared/shared.dart';
 import 'measurement_form_screen.dart';
 
@@ -11,6 +13,8 @@ class MeasurementHistoryScreen extends StatefulWidget {
     required this.repository,
     required this.profile,
     required this.actorId,
+    this.photosRepository,
+    this.photoPicker,
     this.initialTemplateId,
     super.key,
   });
@@ -18,6 +22,8 @@ class MeasurementHistoryScreen extends StatefulWidget {
   final MeasurementsRepository repository;
   final CustomerProfile profile;
   final String actorId;
+  final PhotosRepository? photosRepository;
+  final PhotoPicker? photoPicker;
   final String? initialTemplateId;
 
   @override
@@ -63,6 +69,8 @@ class _MeasurementHistoryScreenState extends State<MeasurementHistoryScreen> {
           repository: widget.repository,
           profile: widget.profile,
           actorId: widget.actorId,
+          photosRepository: widget.photosRepository,
+          photoPicker: widget.photoPicker,
           initialTemplateId: templateId ?? _selectedTemplateId,
           initialMeasurement: seedFrom,
         ),
@@ -175,6 +183,8 @@ class _MeasurementHistoryScreenState extends State<MeasurementHistoryScreen> {
                           measurement: item,
                           templateName: _templateName(item.templateId),
                           isLatest: isLatest,
+                          photosRepository: widget.photosRepository,
+                          profileId: widget.profile.id,
                           onReMeasure: () => _openNewMeasurement(
                             templateId: item.templateId,
                             seedFrom: item,
@@ -198,12 +208,16 @@ class _HistoryCard extends StatelessWidget {
     required this.measurement,
     required this.templateName,
     required this.isLatest,
+    required this.profileId,
     required this.onReMeasure,
+    this.photosRepository,
   });
 
   final Measurement measurement;
   final String templateName;
   final bool isLatest;
+  final String profileId;
+  final PhotosRepository? photosRepository;
   final VoidCallback onReMeasure;
 
   @override
@@ -271,6 +285,32 @@ class _HistoryCard extends StatelessWidget {
             const Divider(),
             const SizedBox(height: EniRemSpacing.sm),
             Text(measurement.note!, style: EniRemTypography.body),
+          ],
+          if (photosRepository != null &&
+              measurement.photos.isNotEmpty) ...<Widget>[
+            const SizedBox(height: EniRemSpacing.md),
+            StreamBuilder<List<PhotoRecord>>(
+              stream: photosRepository!.watchFor(profileId),
+              builder: (
+                BuildContext context,
+                AsyncSnapshot<List<PhotoRecord>> snapshot,
+              ) {
+                final Set<String> idSet = measurement.photos.toSet();
+                final List<PhotoRecord> attached = (snapshot.data ??
+                        const <PhotoRecord>[])
+                    .where((PhotoRecord p) => idSet.contains(p.id))
+                    .toList();
+                if (attached.isEmpty) return const SizedBox.shrink();
+                return PhotoAttachmentsSection(
+                  title: 'Photos',
+                  subtitle: 'Tap any photo to view full screen.',
+                  photosRepository: photosRepository!,
+                  photos: attached,
+                  canAdd: false,
+                  onRetryUpload: photosRepository!.retryFailed,
+                );
+              },
+            ),
           ],
           const SizedBox(height: EniRemSpacing.md),
           EniRemSecondaryButton(

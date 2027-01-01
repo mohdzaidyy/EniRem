@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../modules/auth/auth.dart';
 import '../modules/customers/customers.dart';
+import '../modules/photos/photos.dart';
 import '../ui/auth/login_screen.dart';
 import '../ui/customers/customers_ui.dart';
 import '../ui/measurements/measurements_ui.dart';
+import '../ui/photos/photos_ui.dart';
 import '../ui/preview/component_preview_screen.dart';
 import '../ui/shared/shared.dart';
 import 'theme.dart';
@@ -15,6 +17,8 @@ class BoutiqueApp extends StatefulWidget {
     this.authRepository,
     this.customersRepository,
     this.measurementsRepository,
+    this.photosRepository,
+    this.photoPicker,
     super.key,
   });
 
@@ -27,6 +31,12 @@ class BoutiqueApp extends StatefulWidget {
   /// Injectable for widget tests; defaults to [FirestoreMeasurementsRepository].
   final MeasurementsRepository? measurementsRepository;
 
+  /// Injectable for widget tests; defaults to [createDevicePhotosRepository].
+  final PhotosRepository? photosRepository;
+
+  /// Injectable for widget tests; defaults to [ImagePickerPhotoPicker].
+  final PhotoPicker? photoPicker;
+
   @override
   State<BoutiqueApp> createState() => _BoutiqueAppState();
 }
@@ -36,6 +46,8 @@ class _BoutiqueAppState extends State<BoutiqueApp> {
       widget.authRepository ?? FirebaseAuthRepository();
   CustomersRepository? _customersRepository;
   MeasurementsRepository? _measurementsRepository;
+  PhotosRepository? _photosRepository;
+  bool _loadingPhotosRepo = false;
 
   CustomersRepository get _resolvedCustomersRepository =>
       _customersRepository ??=
@@ -44,6 +56,25 @@ class _BoutiqueAppState extends State<BoutiqueApp> {
   MeasurementsRepository get _resolvedMeasurementsRepository =>
       _measurementsRepository ??=
           widget.measurementsRepository ?? FirestoreMeasurementsRepository();
+
+  @override
+  void initState() {
+    super.initState();
+    _photosRepository = widget.photosRepository;
+    if (_photosRepository == null) {
+      _initDevicePhotosRepository();
+    }
+  }
+
+  Future<void> _initDevicePhotosRepository() async {
+    if (_loadingPhotosRepo) return;
+    _loadingPhotosRepo = true;
+    final PhotosRepository repo = await createDevicePhotosRepository(
+      getAuthToken: _authRepository.getIdToken,
+    );
+    if (!mounted) return;
+    setState(() => _photosRepository = repo);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +94,8 @@ class _BoutiqueAppState extends State<BoutiqueApp> {
             user: user,
             customersRepository: _resolvedCustomersRepository,
             measurementsRepository: _resolvedMeasurementsRepository,
+            photosRepository: _photosRepository,
+            photoPicker: widget.photoPicker,
             onSignOut: _authRepository.signOut,
           );
         },
@@ -76,12 +109,16 @@ class _AuthenticatedShell extends StatefulWidget {
     required this.user,
     required this.customersRepository,
     required this.measurementsRepository,
+    required this.photosRepository,
     required this.onSignOut,
+    this.photoPicker,
   });
 
   final AuthUser user;
   final CustomersRepository customersRepository;
   final MeasurementsRepository measurementsRepository;
+  final PhotosRepository? photosRepository;
+  final PhotoPicker? photoPicker;
   final Future<void> Function() onSignOut;
 
   @override
@@ -108,6 +145,8 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
       EniRemTab.customers => CustomersListScreen(
           repository: widget.customersRepository,
           measurementsRepository: widget.measurementsRepository,
+          photosRepository: widget.photosRepository,
+          photoPicker: widget.photoPicker,
           actorId: widget.user.email,
         ),
       EniRemTab.calendar => const _PlaceholderTab(
