@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../modules/auth/auth.dart';
 import '../modules/customers/customers.dart';
+import '../modules/orders/orders.dart';
 import '../modules/photos/photos.dart';
 import '../ui/auth/login_screen.dart';
 import '../ui/customers/customers_ui.dart';
 import '../ui/measurements/measurements_ui.dart';
+import '../ui/orders/orders_ui.dart';
 import '../ui/photos/photos_ui.dart';
 import '../ui/preview/component_preview_screen.dart';
 import '../ui/shared/shared.dart';
@@ -17,6 +19,7 @@ class BoutiqueApp extends StatefulWidget {
     this.authRepository,
     this.customersRepository,
     this.measurementsRepository,
+    this.ordersRepository,
     this.photosRepository,
     this.photoPicker,
     super.key,
@@ -30,6 +33,9 @@ class BoutiqueApp extends StatefulWidget {
 
   /// Injectable for widget tests; defaults to [FirestoreMeasurementsRepository].
   final MeasurementsRepository? measurementsRepository;
+
+  /// Injectable for widget tests; defaults to [FirestoreOrdersRepository].
+  final OrdersRepository? ordersRepository;
 
   /// Injectable for widget tests; defaults to [createDevicePhotosRepository].
   final PhotosRepository? photosRepository;
@@ -46,6 +52,7 @@ class _BoutiqueAppState extends State<BoutiqueApp> {
       widget.authRepository ?? FirebaseAuthRepository();
   CustomersRepository? _customersRepository;
   MeasurementsRepository? _measurementsRepository;
+  OrdersRepository? _ordersRepository;
   PhotosRepository? _photosRepository;
   bool _loadingPhotosRepo = false;
 
@@ -56,6 +63,10 @@ class _BoutiqueAppState extends State<BoutiqueApp> {
   MeasurementsRepository get _resolvedMeasurementsRepository =>
       _measurementsRepository ??=
           widget.measurementsRepository ?? FirestoreMeasurementsRepository();
+
+  OrdersRepository get _resolvedOrdersRepository =>
+      _ordersRepository ??=
+          widget.ordersRepository ?? FirestoreOrdersRepository();
 
   @override
   void initState() {
@@ -94,6 +105,7 @@ class _BoutiqueAppState extends State<BoutiqueApp> {
             user: user,
             customersRepository: _resolvedCustomersRepository,
             measurementsRepository: _resolvedMeasurementsRepository,
+            ordersRepository: _resolvedOrdersRepository,
             photosRepository: _photosRepository,
             photoPicker: widget.photoPicker,
             onSignOut: _authRepository.signOut,
@@ -109,6 +121,7 @@ class _AuthenticatedShell extends StatefulWidget {
     required this.user,
     required this.customersRepository,
     required this.measurementsRepository,
+    required this.ordersRepository,
     required this.photosRepository,
     required this.onSignOut,
     this.photoPicker,
@@ -117,6 +130,7 @@ class _AuthenticatedShell extends StatefulWidget {
   final AuthUser user;
   final CustomersRepository customersRepository;
   final MeasurementsRepository measurementsRepository;
+  final OrdersRepository ordersRepository;
   final PhotosRepository? photosRepository;
   final PhotoPicker? photoPicker;
   final Future<void> Function() onSignOut;
@@ -157,6 +171,7 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
       EniRemTab.more => _MoreTab(
           user: widget.user,
           measurementsRepository: widget.measurementsRepository,
+          ordersRepository: widget.ordersRepository,
           signingOut: _signingOut,
           onSignOut: _handleSignOut,
         ),
@@ -178,12 +193,14 @@ class _MoreTab extends StatelessWidget {
   const _MoreTab({
     required this.user,
     required this.measurementsRepository,
+    required this.ordersRepository,
     required this.signingOut,
     required this.onSignOut,
   });
 
   final AuthUser user;
   final MeasurementsRepository measurementsRepository;
+  final OrdersRepository ordersRepository;
   final bool signingOut;
   final VoidCallback onSignOut;
 
@@ -218,6 +235,42 @@ class _MoreTab extends StatelessWidget {
                 icon: Icons.logout_rounded,
                 onPressed: signingOut ? null : onSignOut,
               ),
+            ],
+          ),
+        ),
+        const SizedBox(height: EniRemSpacing.md),
+        EniRemCard(
+          onTap: () {
+            Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (BuildContext context) => GarmentsSettingsScreen(
+                  ordersRepository: ordersRepository,
+                  measurementsRepository: measurementsRepository,
+                  actorId: user.email,
+                ),
+              ),
+            );
+          },
+          child: const Row(
+            children: <Widget>[
+              Icon(Icons.checkroom_rounded, color: EniRemColors.primary),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Garments & prices',
+                      style: EniRemTypography.bodyStrong,
+                    ),
+                    Text(
+                      'Add, edit, or deactivate default prices',
+                      style: EniRemTypography.secondary,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: EniRemColors.inkMuted),
             ],
           ),
         ),

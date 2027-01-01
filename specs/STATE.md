@@ -3,8 +3,8 @@
 Ledger for every agent or developer. Keep it short and true.
 
 ## Now
-- **Stage:** T11 complete (Orders data module — garments, orders, items, purchases, snapshots, statuses, offline-safe order numbers; 74/74 tests green)
-- **Next ticket:** T12 (Garment and price settings UI)
+- **Stage:** T12 complete (Garment and price settings UI wired into More tab; 75/75 tests green)
+- **Next ticket:** T13 (New and edit order UI)
 - **In progress:** none
 - **Blockers:** none
 
@@ -37,7 +37,7 @@ Ledger for every agent or developer. Keep it short and true.
 - [x] T09 Photos data
 - [x] T10 Photo capture
 - [x] T11 Orders data
-- [ ] T12 Garment and price settings
+- [x] T12 Garment and price settings
 - [ ] T13 New and edit order
 - [ ] T14 Order tracking screens
 - [ ] T15 Scheduling data
@@ -76,6 +76,7 @@ Ledger for every agent or developer. Keep it short and true.
 ## Session log
 | Date | Tasks | What changed, what's left, gotchas |
 |---|---|---|
+| 2027-01-01 | T12 Garments UI | Implemented `lib/ui/orders/garments_settings_screen.dart` (+ `orders_ui.dart`) with Active / Include inactive filter chips, Fresh/Alteration whole-rupee tabular pricing, linked measurement template chips, `Counts as suit` toggle, and deactivate/reactivate support. Wired `OrdersRepository` (defaulting to `FirestoreOrdersRepository`) and **Garments & prices** card on `More` tab in `lib/app/app.dart`. Added `test/ui/orders/garments_settings_test.dart` (verifies price edits never change existing orders) and updated `app_test.dart` / `login_screen_test.dart`. `scripts/check.ps1` passes (0 issues, 75/75 tests). Ready for T13 (New and edit order UI). |
 | 2027-01-01 | T11 Orders data | Implemented `lib/modules/orders/` (`orders.dart`, `order_models.dart`, `order_rules.dart`, `in_memory_orders_repository.dart`, `firestore_orders_repository.dart`). Supports garments, orders, items, purchases, deep-copied immutable measurement snapshots, reversible item statuses (`Booked`/`Cutting`/`Stitching`/`Trial`/`Ready`/`Delivered`/`Cancelled`), Pending-until-all-closed rule, `To buy` list sorted by delivery date, and collision-free per-owner offline order numbers (`RM-0001`, `UZ-0001`). Offline-safe Firestore writes queued via `unawaited` + `onWriteError` (`hide Order` on `cloud_firestore` import). Added `test/modules/orders/orders_test.dart`. `scripts/check.ps1` passes (0 issues, 74/74 tests). Ready for T12 (Garment and price settings UI). |
 | 2027-01-01 | T10 Photo capture | Added `image_picker`, `path_provider`, `lib/modules/photos/src/device_photos_repository.dart` (`createDevicePhotosRepository`, `kR2WorkerUrl`), and `AuthRepository.getIdToken()`. Built `lib/ui/photos/` (`photo_capture_models.dart`, `photo_viewer_screen.dart`, `photo_attachments_section.dart`, `photos_ui.dart`) with Camera/Gallery buttons, upload status chips (`Not yet uploaded` / `Uploading...` / `Uploaded`), retry action, and full-screen `InteractiveViewer`. Wired photos through `MeasurementFormScreen`, `MeasurementHistoryScreen`, `CustomerDetailScreen`, `CustomerFormScreen`, `CustomersListScreen`, and `BoutiqueApp`. Added `test/ui/photos/photo_capture_test.dart` and updated `app_test.dart` / `login_screen_test.dart`. `scripts/check.ps1` passes (0 issues, 69/69 tests). Ready for T11 (Orders data). |
 | 2027-01-01 | T09 Photos data | Implemented `lib/modules/photos/` (`photos.dart`, `photo_models.dart`, `local_photo_storage.dart`, `r2_photo_object_store.dart`, `photo_upload_service.dart`). Added direct `http` dependency. Photos save locally first (`"Not yet uploaded"`), persist queue metadata in JSON across restarts, upload sequentially with `maxRetries` + `retryFailed()`, and target Cloudflare R2 via an authenticated Worker proxy (`PUT <baseUrl>/photos/<key>`). Added `test/modules/photos/photos_test.dart`. `scripts/check.ps1` passes (0 issues, 67/67 tests). Ready for T10 (Photo capture UI). |
