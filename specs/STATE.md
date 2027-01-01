@@ -3,8 +3,8 @@
 Ledger for every agent or developer. Keep it short and true.
 
 ## Now
-- **Stage:** T21 in progress — acceptance tests (`97/97` green), backup/restore service, and `app-release.apk` built; awaiting owner 1-week parallel run beside notebook & release keystore signing
-- **Next ticket:** T21 (owner sign-off)
+- **Stage:** T21 release build & signing complete (`97/97` tests green, signed `app-release.apk` built, Firebase SHA fingerprints added); awaiting owner 1-week parallel run beside notebook
+- **Next ticket:** T21 (owner 1-week sign-off)
 - **In progress:** T21 (Release)
 - **Blockers:** none
 
