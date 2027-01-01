@@ -3,9 +3,9 @@
 Ledger for every agent or developer. Keep it short and true.
 
 ## Now
-- **Stage:** T20 complete (Reminder and WhatsApp screens — permission prompt, reminder time, template CRUD, WhatsApp prefilled messages; 96/96 tests green)
-- **Next ticket:** T21 (Release — full acceptance run, backup/restore, signed build, 1 week beside notebook)
-- **In progress:** none
+- **Stage:** T21 in progress — acceptance tests (`97/97` green), backup/restore service, and `app-release.apk` built; awaiting owner 1-week parallel run beside notebook & release keystore signing
+- **Next ticket:** T21 (owner sign-off)
+- **In progress:** T21 (Release)
 - **Blockers:** none
 
 ## Start of session
@@ -46,7 +46,7 @@ Ledger for every agent or developer. Keep it short and true.
 - [x] T18 Billing and receipt screens
 - [x] T19 Reminders and message data
 - [x] T20 Reminder and WhatsApp screens
-- [ ] T21 Release
+- [~] T21 Release
 
 ## Open questions (owner to confirm)
 | # | Question | Decision | Status |
@@ -76,6 +76,7 @@ Ledger for every agent or developer. Keep it short and true.
 ## Session log
 | Date | Tasks | What changed, what's left, gotchas |
 |---|---|---|
+| 2027-01-02 | T21 Release (software & build prep) | Added `lib/modules/backup/backup.dart` (`BoutiqueBackupSnapshot`, `BoutiqueBackupService` JSON export & restore) and `test/acceptance/acceptance_criteria_test.dart` verifying `04-acceptance-criteria.md` end-to-end plus backup/restore round-trip. `scripts/check.ps1` passes (0 issues, 97/97 tests) and `flutter build apk --release` built `build/app/outputs/flutter-apk/app-release.apk` (55.5MB, currently debug-signed until release keystore + final `applicationId` are configured). Remaining for T21 `[x]`: real-device 1-week run beside paper notebook and owners creating a real order and agreeing to switch. |
 | 2027-01-02 | T20 Reminder and WhatsApp screens | Built `lib/ui/notifications/` (`notifications_ui.dart`, `reminders_and_templates_screen.dart`, `whatsapp_message_dialog.dart`) with notification permission prompt, daily reminder time picker, scheduled reminders preview, and WhatsApp template CRUD (`{name}`, `{item}`, `{date}`, `{balance}`). Added `Message` action to `OrderDetailScreen` and `Reminders & messages` row to `_MoreTab` in `lib/app/app.dart`, wiring `MessageTemplatesRepository` and `RemindersRepository` across the app. Added `test/ui/notifications/reminders_and_whatsapp_test.dart` and updated `app_test.dart` & `login_screen_test.dart`. `scripts/check.ps1` passes (0 issues, 96/96 tests). Ready for T21 (Release). |
 | 2027-01-02 | T19 Reminders and message data | Implemented `lib/modules/notifications/` (`notifications.dart`, `notification_models.dart`, `notification_rules.dart`, `local_notification_scheduler.dart`, `in_memory_notifications_repository.dart`, `firestore_notifications_repository.dart`) with `MessageTemplate`, `{name}/{item}/{date}/{balance}` placeholder filling, `+91` WhatsApp phone normalization, daily/2-day reminder computation, and `FileLocalNotificationScheduler` persistence across restarts. Added `test/modules/notifications/notifications_test.dart`. `scripts/check.ps1` passes (0 issues, 94/94 tests). Ready for T20 (Reminder and WhatsApp screens). |
 | 2027-01-01 | T18 Billing and receipt screens | Added `url_launcher` and built `lib/ui/billing/` (`billing_ui.dart`, `billing_dialogs.dart`, `receipt_formatter.dart`) with payment/refund entry (`Cash`/`UPI`), receipt preview with Clipboard copy + WhatsApp sharing (`https://wa.me/...`). Updated `OrderDetailScreen` with live bill breakdown, payment history + voiding, and balance-due confirmation dialog on `Delivered`. Updated `CustomerDetailScreen` with live customer balance and tappable order list, and wired `BillingRepository` into `lib/app/app.dart`, `HomeScreen`, `HistoryScreen`, `CalendarScreen`, and `CustomersListScreen`. Added `test/ui/billing/billing_ui_test.dart` and updated `app_test.dart` & `login_screen_test.dart`. `scripts/check.ps1` passes (0 issues, 91/91 tests). Ready for T19 (Reminders and message data). |
